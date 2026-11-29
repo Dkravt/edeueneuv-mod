@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "edeueneuv",
+  "version": "${version}",
+  "name": "EDEUENEUV",
+  "description": "Ergo Deus est unus et non est una veritas. Chronos themed skills: Return to Zero.",
+  "authors": ["DK"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.dksmp.edeueneuv.EdeMod"],
+    "client": ["com.dksmp.edeueneuv.EdeClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "~1.21",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
