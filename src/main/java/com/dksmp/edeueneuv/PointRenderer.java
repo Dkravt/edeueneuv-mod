@@ -217,13 +217,15 @@ public final class PointRenderer {
     private static void drawPath(VertexConsumer b, MatrixStack matrices, Vec3d cam, double t) {
         List<ClientState.PathSample> path = ClientState.path;
         int show = Math.min(ClientState.showIndex, path.size());
-        if (show <= 0) return;
+        int from = Math.min(ClientState.pathStart, show);
+        int span = show - from;
+        if (span <= 0) return;
 
-        int count = Math.min(40, show);
-        float step = show / (float) count;
+        int count = Math.min(40, span);
+        float step = span / (float) count;
         int alpha = (int) ((0.30f + 0.08f * Math.sin(t * 5.0)) * 255f);
         for (int k = 0; k < count; k++) {
-            int idx = Math.min(show - 1, (int) (k * step));
+            int idx = Math.min(show - 1, from + (int) (k * step));
             ClientState.PathSample s = path.get(idx);
             // тёмно-зелёные призраки: путь, который ты прошёл от точки
             Models.drawGhost(b, matrices, cam, s.pos(), s.bodyYaw(), idx * 0.5f, 20, 115, 55, alpha);
