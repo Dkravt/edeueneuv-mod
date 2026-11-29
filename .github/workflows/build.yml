@@ -20,5 +20,5 @@ jobs:
       - name: Upload mod
         uses: actions/upload-artifact@v4
         with:
-          name: edeueneuv-mod 
-         path: build/libs/*.jar
+          name: edeueneuv-mod
+          path: build/libs/*.jar
