@@ -1,0 +1,73 @@
+package com.dksmp.edeueneuv;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Настройки мода. Файл: папка config/edeueneuv.json */
+public final class EdeConfig {
+
+    /** Скорость зелёной стрелы-глаза в блоках в секунду (5..60). */
+    public static int eyeSpeed = 20;
+    /** Сколько секунд максимум летит глаз (2..20). */
+    public static int eyeSeconds = 8;
+    /** Камера от лица настоящей стрелы, когда стреляешь из лука со стрелами. */
+    public static boolean realArrowCam = true;
+    /** Сколько раз уже использовали возврат по кнопке X (каждый 30-й раз играет особый звук). */
+    public static int rewindUses = 0;
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private static class Data {
+        int eyeSpeed = 20;
+        int eyeSeconds = 8;
+        boolean realArrowCam = true;
+        int rewindUses = 0;
+    }
+
+    private static Path path() {
+        return FabricLoader.getInstance().getConfigDir().resolve("edeueneuv.json");
+    }
+
+    public static void load() {
+        Path p = path();
+        if (!Files.exists(p)) {
+            save();
+            return;
+        }
+        try {
+            Data d = GSON.fromJson(Files.readString(p), Data.class);
+            if (d != null) {
+                eyeSpeed = clamp(d.eyeSpeed, 5, 60);
+                eyeSeconds = clamp(d.eyeSeconds, 2, 20);
+                realArrowCam = d.realArrowCam;
+                rewindUses = Math.max(0, d.rewindUses);
+            }
+        } catch (Exception e) {
+            // Битый файл настроек: остаёмся на значениях по умолчанию
+        }
+    }
+
+    public static void save() {
+        Data d = new Data();
+        d.eyeSpeed = eyeSpeed;
+        d.eyeSeconds = eyeSeconds;
+        d.realArrowCam = realArrowCam;
+        d.rewindUses = rewindUses;
+        try {
+            Files.writeString(path(), GSON.toJson(d));
+        } catch (IOException e) {
+            // Не получилось сохранить: не страшно
+        }
+    }
+
+    private static int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    private EdeConfig() {}
+}

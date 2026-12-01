@@ -4,8 +4,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.input.Input;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -18,12 +19,13 @@ import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Клиентская часть скилла "Возврат к нулю".
+ * EDEUENEUV: целиком клиентский мод (серверная часть не нужна, работает на Aternos и в одиночке).
  *
- * Два режима работают сами:
- *  - Серверный: если на сервере (или в одиночке) есть мод, всё делает сервер.
- *  - Клиентский: если мода на сервере нет (например, Aternos), клиент сам ведёт тебя по записанному пути
- *    обычными шагами, а при здоровье меньше 3 очень быстро пробегает путь назад к песочным часам.
+ * Скилл 1 "Возврат к нулю":
+ *  - Shift+X: поставить точку на блоке, на котором стоишь (обводка с переливами и песочные часы).
+ *  - Путь от точки запоминается. X: пройти этот путь обратно задом наперёд на двойной скорости.
+ *  - Если здоровья меньше 3, очень быстро пробегаешь путь назад к часам, точка сгорает.
+ * Пассивный скилл: зелёная стрела-глаз (см. EyeArrow).
  */
 public class EdeClient implements ClientModInitializer {
 
@@ -37,36 +39,27 @@ public class EdeClient implements ClientModInitializer {
     private static final int PACKET_EVERY = 15;
     /** Скачок позиции больше этого за тик считается телепортом: путь начинается заново. */
     private static final double JUMP_LIMIT = 8.0;
+    /** Сколько тиков горит тёмно-зелёная обводка экрана при возврате (секунда). */
+    private static final int FLASH_TICKS = 20;
 
     private static KeyBinding skillKey;
 
     @Override
     public void onInitializeClient() {
+        EdeConfig.load();
+
         // X: возврат по пути. Shift+X: поставить точку. (меняется в настройках управления)
         skillKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill1", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.edeueneuv"));
 
-        ClientPlayNetworking.registerGlobalReceiver(PointPayload.ID, (payload, context) -> onPoint(payload));
         ClientTickEvents.END_CLIENT_TICK.register(EdeClient::onTick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ClientState.reset();
+            EyeArrow.reset();
+        });
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
-    }
-
-    /** Точка пришла от сервера (серверный режим). */
-    private static void onPoint(PointPayload p) {
-        ClientState.path.clear();
-        ClientState.pathStart = 0;
-        ClientState.rewindShown = false;
-        ClientState.showIndex = 0;
-        ClientState.localMode = false;
-        if (p.set()) {
-            ClientState.hasPoint = true;
-            ClientState.block = new BlockPos(p.x(), p.y(), p.z());
-            ClientState.pointPos = new Vec3d(p.x() + 0.5, p.y() + 1.0, p.z() + 0.5);
-            ClientState.dimension = p.dimension();
-        } else {
-            ClientState.hasPoint = false;
-        }
+        EyeRenderer.register();
     }
 
     private static boolean isShiftDown(MinecraftClient client) {
@@ -85,8 +78,11 @@ public class EdeClient implements ClientModInitializer {
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
             ClientState.reset();
+            EyeArrow.reset();
             return;
         }
+
+        if (ClientState.flashTicks > 0) ClientState.flashTicks--;
 
         while (skillKey.wasPressed()) {
             handleKey(client, player);
@@ -97,58 +93,50 @@ public class EdeClient implements ClientModInitializer {
 
         // Ушёл в другое измерение во время возврата: прерываем
         if (ClientState.rewinding && !sameDimension) {
-            finishLocalRewind(player, false);
+            finishRewind(player, false);
         }
 
         if (sameDimension) {
             if (ClientState.rewinding) {
-                stepLocalRewind(client, player);
+                stepRewind(client, player);
             } else if (!ClientState.rewindShown) {
                 recordPath(player);
             }
 
-            // Клиентский режим: здоровье меньше 3, быстро возвращаемся к точке
-            if (ClientState.localMode && !ClientState.rewinding) {
+            // Здоровье меньше 3: быстро возвращаемся к точке
+            if (!ClientState.rewinding) {
                 float hp = player.getHealth();
                 if (hp >= HP_LIMIT) {
                     ClientState.armed = true;
-                } else if (ClientState.armed && player.isAlive()) {
+                } else if (ClientState.armed && player.isAlive() && !EyeArrow.flying) {
                     ClientState.armed = false;
-                    startLocalRewind(player, true);
+                    if (startRewind(player, true)) {
+                        EdeSounds.play(client, EdeSounds.REWIND);
+                        ClientState.flashTicks = FLASH_TICKS;
+                    }
                 }
             }
         }
 
-        // Серверный режим: призраки пути исчезают по мере возврата (2 шага за тик, как на сервере)
-        if (!ClientState.localMode && ClientState.rewindShown) {
-            ClientState.showIndex -= 2;
-            if (ClientState.showIndex <= 0) {
-                ClientState.rewindShown = false;
-                ClientState.path.clear();
-            }
-        }
+        // Пассивный скилл: зелёная стрела
+        EyeArrow.tick(client, player);
     }
 
     private static void handleKey(MinecraftClient client, ClientPlayerEntity player) {
-        boolean serverMode = ClientPlayNetworking.canSend(SetPointPayload.ID);
+        if (ClientState.rewinding || EyeArrow.flying) return;
 
         if (isShiftDown(client)) {
-            if (ClientState.rewinding) return;
-            if (serverMode) {
-                ClientPlayNetworking.send(SetPointPayload.INSTANCE);
-            } else {
-                setLocalPoint(client, player);
-            }
+            setPoint(client, player);
             return;
         }
 
-        if (!ClientState.hasPoint || ClientState.rewinding || ClientState.rewindShown) return;
-        if (ClientState.localMode) {
-            startLocalRewind(player, false);
-        } else if (ClientState.path.size() > 1 && ClientPlayNetworking.canSend(RewindPayload.ID)) {
-            ClientPlayNetworking.send(RewindPayload.INSTANCE);
-            ClientState.rewindShown = true;
-            ClientState.showIndex = ClientState.path.size();
+        if (!ClientState.hasPoint) return;
+        if (startRewind(player, false)) {
+            // Звук: на каждый 30-й возврат играет особый
+            EdeConfig.rewindUses++;
+            EdeConfig.save();
+            EdeSounds.play(client, EdeConfig.rewindUses % 30 == 0 ? EdeSounds.REWIND_30 : EdeSounds.REWIND);
+            ClientState.flashTicks = FLASH_TICKS; // секунда тёмно-зелёной обводки по краям экрана
         }
     }
 
@@ -171,9 +159,9 @@ public class EdeClient implements ClientModInitializer {
         }
     }
 
-    // ===================== КЛИЕНТСКИЙ РЕЖИМ =====================
+    // ===================== ТОЧКА И ВОЗВРАТ =====================
 
-    private static void setLocalPoint(MinecraftClient client, ClientPlayerEntity player) {
+    private static void setPoint(MinecraftClient client, ClientPlayerEntity player) {
         BlockPos below = BlockPos.ofFloored(player.getX(), player.getY() - 0.1, player.getZ());
         if (!player.isOnGround() || client.world.getBlockState(below).isAir()) {
             msg(player, "Встань на блок, чтобы поставить точку возврата");
@@ -181,7 +169,6 @@ public class EdeClient implements ClientModInitializer {
         }
 
         ClientState.hasPoint = true;
-        ClientState.localMode = true;
         ClientState.block = below.toImmutable();
         ClientState.pointPos = new Vec3d(below.getX() + 0.5, below.getY() + 1.0, below.getZ() + 0.5);
         ClientState.dimension = client.world.getRegistryKey().getValue().toString();
@@ -190,13 +177,15 @@ public class EdeClient implements ClientModInitializer {
         ClientState.rewindShown = false;
         ClientState.showIndex = 0;
         ClientState.armed = player.getHealth() >= HP_LIMIT;
-        msg(player, "Точка возврата установлена (клиентский режим)");
+
+        EdeSounds.play(client, EdeSounds.POINT); // звук, когда ставишь часы
+        msg(player, "Точка возврата установлена");
     }
 
-    private static void startLocalRewind(ClientPlayerEntity player, boolean emergency) {
+    private static boolean startRewind(ClientPlayerEntity player, boolean emergency) {
         if (ClientState.path.size() - 1 <= ClientState.pathStart) {
             if (!emergency) msg(player, "Пути от точки ещё нет");
-            return;
+            return false;
         }
 
         ClientState.rewinding = true;
@@ -211,9 +200,10 @@ public class EdeClient implements ClientModInitializer {
         player.setNoGravity(true);
 
         msg(player, emergency ? "Возврат к нулю: здоровье на исходе" : "Возврат к нулю");
+        return true;
     }
 
-    private static void stepLocalRewind(MinecraftClient client, ClientPlayerEntity player) {
+    private static void stepRewind(MinecraftClient client, ClientPlayerEntity player) {
         int steps = ClientState.emergency ? EMERGENCY_STEPS : NORMAL_STEPS;
         ClientState.PathSample last = null;
 
@@ -238,7 +228,7 @@ public class EdeClient implements ClientModInitializer {
         ClientState.showIndex = ClientState.rewindIndex + 1;
 
         if (ClientState.rewindIndex <= ClientState.pathStart) {
-            finishLocalRewind(player, true);
+            finishRewind(player, true);
         }
     }
 
@@ -249,7 +239,7 @@ public class EdeClient implements ClientModInitializer {
                 s.pos().x, s.pos().y, s.pos().z, s.yaw(), s.pitch(), true));
     }
 
-    private static void finishLocalRewind(ClientPlayerEntity player, boolean reached) {
+    private static void finishRewind(ClientPlayerEntity player, boolean reached) {
         if (ClientState.savedInput != null) {
             player.input = ClientState.savedInput;
             ClientState.savedInput = null;
@@ -277,5 +267,22 @@ public class EdeClient implements ClientModInitializer {
             ClientState.armed = false;
             msg(player, "Путь прервался: до точки не дойти");
         }
+    }
+
+    // ===================== ЭКРАН =====================
+
+    private static void onHud(DrawContext ctx) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return;
+
+        int w = ctx.getScaledWindowWidth();
+        int h = ctx.getScaledWindowHeight();
+
+        // Секунда тёмно-зелёной обводки по краям экрана при возврате
+        if (ClientState.flashTicks > 0) {
+            Hud.edgeStrips(ctx, w, h, 0x0A5F2D, ClientState.flashTicks / (float) FLASH_TICKS);
+        }
+
+        EyeArrow.drawHud(ctx, client, w, h);
     }
 }

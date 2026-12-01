@@ -7,7 +7,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Что клиент знает про точку возврата и пройденный путь (для отрисовки и клиентского режима). */
+/** Состояние скилла "Возврат к нулю": точка, путь и ход возврата. */
 public final class ClientState {
 
     /** Один шаг пути: где ты был и куда смотрел. */
@@ -18,15 +18,12 @@ public final class ClientState {
     public static Vec3d pointPos = Vec3d.ZERO;
     public static String dimension = "";
     public static final List<PathSample> path = new ArrayList<>();
-    /** С какого шага путь непрерывный (после телепорта или падения в портал путь начинается заново). */
+    /** С какого шага путь непрерывный (после телепорта путь начинается заново). */
     public static int pathStart = 0;
     /** Идёт ли показ пути призраками (во время возврата). */
     public static boolean rewindShown = false;
     public static int showIndex = 0;
 
-    // --- клиентский режим (когда на сервере нет мода) ---
-    /** true = точка ведётся самим клиентом, серверная часть не нужна. */
-    public static boolean localMode = false;
     /** Телепорт по здоровью включается, только когда здоровье уже было не ниже лимита. */
     public static boolean armed = false;
     public static boolean rewinding = false;
@@ -35,6 +32,8 @@ public final class ClientState {
     public static int rewindIndex = 0;
     /** Настоящее управление, пока мы сами ведём тебя по пути. */
     public static Input savedInput = null;
+    /** Сколько тиков ещё горит тёмно-зелёная обводка экрана. */
+    public static int flashTicks = 0;
 
     public static void reset() {
         hasPoint = false;
@@ -45,12 +44,12 @@ public final class ClientState {
         pathStart = 0;
         rewindShown = false;
         showIndex = 0;
-        localMode = false;
         armed = false;
         rewinding = false;
         emergency = false;
         rewindIndex = 0;
         savedInput = null;
+        flashTicks = 0;
     }
 
     private ClientState() {}

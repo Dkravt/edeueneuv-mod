@@ -1,0 +1,5 @@
+{
+  "point":    { "sounds": ["edeueneuv:point"] },
+  "rewind":   { "sounds": ["edeueneuv:rewind"] },
+  "rewind30": { "sounds": ["edeueneuv:rewind30"] }
+}
