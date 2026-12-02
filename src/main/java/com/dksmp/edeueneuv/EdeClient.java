@@ -111,7 +111,7 @@ public class EdeClient implements ClientModInitializer {
                 } else if (ClientState.armed && player.isAlive() && !EyeArrow.flying) {
                     ClientState.armed = false;
                     if (startRewind(player, true)) {
-                        EdeSounds.play(client, EdeSounds.REWIND);
+                        EdeSounds.play(client, EdeSounds.randomRewind());
                         ClientState.flashTicks = FLASH_TICKS;
                     }
                 }
@@ -132,10 +132,10 @@ public class EdeClient implements ClientModInitializer {
 
         if (!ClientState.hasPoint) return;
         if (startRewind(player, false)) {
-            // Звук: на каждый 30-й возврат играет особый
+            // Звук: обычно ss1 или ss2 (50 на 50), а на каждый 30-й возврат звук 3
             EdeConfig.rewindUses++;
             EdeConfig.save();
-            EdeSounds.play(client, EdeConfig.rewindUses % 30 == 0 ? EdeSounds.REWIND_30 : EdeSounds.REWIND);
+            EdeSounds.play(client, EdeConfig.rewindUses % 30 == 0 ? EdeSounds.REWIND_30 : EdeSounds.randomRewind());
             ClientState.flashTicks = FLASH_TICKS; // секунда тёмно-зелёной обводки по краям экрана
         }
     }
