@@ -10,16 +10,16 @@ public final class EdeSounds {
 
     /** Поставил точку возврата (часы). */
     public static final SoundEvent POINT = SoundEvent.of(Identifier.of("edeueneuv", "point"));
-    /** Возврат по пути (кнопка X): с шансом 50 на 50 играет один из двух звуков (ss1 или ss2). */
+    /** Возврат по пути (кнопка X), обычное использование: звук 4. */
+    public static final SoundEvent REWIND = SoundEvent.of(Identifier.of("edeueneuv", "rewind"));
+    /** Каждый 30-й возврат по кнопке X: с шансом 50 на 50 один из двух звуков (ss1 или ss2). */
     public static final SoundEvent REWIND_A = SoundEvent.of(Identifier.of("edeueneuv", "rewind_a"));
     public static final SoundEvent REWIND_B = SoundEvent.of(Identifier.of("edeueneuv", "rewind_b"));
-    /** Каждый 30-й возврат по кнопке X (звук 3). */
-    public static final SoundEvent REWIND_30 = SoundEvent.of(Identifier.of("edeueneuv", "rewind30"));
 
     private static final java.util.Random RNG = new java.util.Random();
 
-    /** Обычный возврат: ss1 или ss2, поровну. */
-    public static SoundEvent randomRewind() {
+    /** Особый звук 30-го использования: ss1 или ss2, поровну. */
+    public static SoundEvent random30() {
         return RNG.nextBoolean() ? REWIND_A : REWIND_B;
     }
 

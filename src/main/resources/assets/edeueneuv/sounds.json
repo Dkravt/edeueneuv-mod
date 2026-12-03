@@ -1,6 +1,6 @@
 {
   "point":    { "sounds": ["edeueneuv:point"] },
+  "rewind":   { "sounds": ["edeueneuv:rewind"] },
   "rewind_a": { "sounds": ["edeueneuv:rewind_a"] },
-  "rewind_b": { "sounds": ["edeueneuv:rewind_b"] },
-  "rewind30": { "sounds": ["edeueneuv:rewind30"] }
+  "rewind_b": { "sounds": ["edeueneuv:rewind_b"] }
 }
