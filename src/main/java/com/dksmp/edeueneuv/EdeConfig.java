@@ -15,6 +15,10 @@ public final class EdeConfig {
     public static int eyeSpeed = 20;
     /** Сколько секунд максимум летит глаз (2..20). */
     public static int eyeSeconds = 8;
+    /** Максимальная скорость Сандевистана в блоках в секунду (5..30). Разгон идёт от 5. */
+    public static int sandMaxSpeed = 30;
+    /** Сколько кадров-афтеримиджей показывать за тобой (4..20). Меньше = меньше нагрузка на слабый ПК. */
+    public static int sandGhosts = 12;
     /** Камера от лица настоящей стрелы, когда стреляешь из лука со стрелами. */
     public static boolean realArrowCam = true;
     /** Сколько раз уже использовали возврат по кнопке X (каждый 30-й раз играет особый звук). */
@@ -25,6 +29,8 @@ public final class EdeConfig {
     private static class Data {
         int eyeSpeed = 20;
         int eyeSeconds = 8;
+        int sandMaxSpeed = 30;
+        int sandGhosts = 12;
         boolean realArrowCam = true;
         int rewindUses = 0;
     }
@@ -44,6 +50,8 @@ public final class EdeConfig {
             if (d != null) {
                 eyeSpeed = clamp(d.eyeSpeed, 5, 60);
                 eyeSeconds = clamp(d.eyeSeconds, 2, 20);
+                sandMaxSpeed = clamp(d.sandMaxSpeed, 5, 30);
+                sandGhosts = clamp(d.sandGhosts, 4, 20);
                 realArrowCam = d.realArrowCam;
                 rewindUses = Math.max(0, d.rewindUses);
             }
@@ -56,6 +64,8 @@ public final class EdeConfig {
         Data d = new Data();
         d.eyeSpeed = eyeSpeed;
         d.eyeSeconds = eyeSeconds;
+        d.sandMaxSpeed = sandMaxSpeed;
+        d.sandGhosts = sandGhosts;
         d.realArrowCam = realArrowCam;
         d.rewindUses = rewindUses;
         try {

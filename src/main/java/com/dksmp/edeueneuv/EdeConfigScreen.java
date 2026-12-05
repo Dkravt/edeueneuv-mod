@@ -21,18 +21,23 @@ public class EdeConfigScreen extends Screen {
     @Override
     protected void init() {
         int x = this.width / 2 - 100;
-        int y = this.height / 4;
+        int y = this.height / 6;
 
         this.addDrawableChild(new ConfigSlider(x, y, 200, "Скорость зелёной стрелы (блоков/с)",
                 5, 60, EdeConfig.eyeSpeed, v -> EdeConfig.eyeSpeed = v));
         this.addDrawableChild(new ConfigSlider(x, y + 28, 200, "Время полёта стрелы (сек)",
                 2, 20, EdeConfig.eyeSeconds, v -> EdeConfig.eyeSeconds = v));
 
+        this.addDrawableChild(new ConfigSlider(x, y + 56, 200, "Макс. скорость Сандевистана (блоков/с)",
+                5, 30, EdeConfig.sandMaxSpeed, v -> EdeConfig.sandMaxSpeed = v));
+        this.addDrawableChild(new ConfigSlider(x, y + 84, 200, "Кадров-афтеримиджей Сандевистана",
+                4, 20, EdeConfig.sandGhosts, v -> EdeConfig.sandGhosts = v));
+
         this.addDrawableChild(ButtonWidget.builder(camLabel(), button -> {
                     EdeConfig.realArrowCam = !EdeConfig.realArrowCam;
                     button.setMessage(camLabel());
                 })
-                .dimensions(x, y + 56, 200, 20)
+                .dimensions(x, y + 112, 200, 20)
                 .build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), button -> this.close())

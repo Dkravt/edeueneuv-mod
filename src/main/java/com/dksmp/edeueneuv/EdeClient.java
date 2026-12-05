@@ -52,14 +52,19 @@ public class EdeClient implements ClientModInitializer {
         skillKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill1", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.edeueneuv"));
 
+        Sandevistan.registerKey();
+
+        ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(EdeClient::onTick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ClientState.reset();
             EyeArrow.reset();
+            Sandevistan.reset();
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
         EyeRenderer.register();
+        SandRenderer.register();
     }
 
     private static boolean isShiftDown(MinecraftClient client) {
@@ -79,6 +84,7 @@ public class EdeClient implements ClientModInitializer {
         if (player == null || client.world == null) {
             ClientState.reset();
             EyeArrow.reset();
+            Sandevistan.reset();
             return;
         }
 
@@ -120,6 +126,9 @@ public class EdeClient implements ClientModInitializer {
 
         // Пассивный скилл: зелёная стрела
         EyeArrow.tick(client, player);
+
+        // Скилл 2: Сандевистан
+        Sandevistan.endTick(client, player);
     }
 
     private static void handleKey(MinecraftClient client, ClientPlayerEntity player) {
@@ -283,6 +292,7 @@ public class EdeClient implements ClientModInitializer {
             Hud.edgeStrips(ctx, w, h, 0x0A5F2D, ClientState.flashTicks / (float) FLASH_TICKS);
         }
 
+        Sandevistan.drawHud(ctx, client, w, h);
         EyeArrow.drawHud(ctx, client, w, h);
     }
 }

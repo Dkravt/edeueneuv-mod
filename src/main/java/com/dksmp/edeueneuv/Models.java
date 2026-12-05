@@ -56,9 +56,19 @@ public final class Models {
     /** Полупрозрачный призрак человека (как в мире у модели игрока), бежит: руки и ноги в противофазе. */
     public static void drawGhost(VertexConsumer b, MatrixStack matrices, Vec3d cam, Vec3d pos,
                                  float bodyYaw, float phase, int r, int g, int bl, int alpha) {
+        drawGhostScaled(b, matrices, cam, pos, bodyYaw, phase, 1f, r, g, bl, alpha);
+    }
+
+    /** Тот же призрак, но можно изменить размер (для мобов выше или ниже игрока). */
+    public static void drawGhostScaled(VertexConsumer b, MatrixStack matrices, Vec3d cam, Vec3d pos,
+                                       float bodyYaw, float phase, float scale,
+                                       int r, int g, int bl, int alpha) {
         matrices.push();
         matrices.translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+        if (scale != 1f) {
+            matrices.scale(scale, scale, scale);
+        }
 
         float swing = (float) Math.sin(phase * 0.9f) * 38f;
         limb(b, matrices, 0f, 24f, 0f, -4f, 0f, -4f, 4f, 8f, 4f, r, g, bl, alpha);          // голова
