@@ -129,6 +129,9 @@ public class EdeClient implements ClientModInitializer {
 
         // Скилл 2: Сандевистан
         Sandevistan.endTick(client, player);
+
+        // Пассивка: уворот от летящих снарядов
+        PassiveDodge.tick(client, player);
     }
 
     private static void handleKey(MinecraftClient client, ClientPlayerEntity player) {

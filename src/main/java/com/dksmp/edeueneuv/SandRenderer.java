@@ -35,7 +35,7 @@ public final class SandRenderer {
 
         MinecraftClient client = MinecraftClient.getInstance();
         Vec3d cam = context.camera().getPos();
-        int life = Math.max(4, EdeConfig.sandGhosts);
+        int life = Sandevistan.GHOST_LIFE;
 
         RenderLayer layer = RenderLayer.getEntityTranslucent(WHITE);
         VertexConsumer b = consumers.getBuffer(layer);
@@ -89,7 +89,10 @@ public final class SandRenderer {
         }
     }
 
-    /** Позвоночник-имплант: тёмные сегменты на спине, на двух из них зелёные огоньки, как на картинке. */
+    /**
+     * Позвоночник-имплант: тонкие сегменты прижаты к спине вдоль позвоночника (от шеи до пояса),
+     * на двух из них зелёные огоньки, как на картинке.
+     */
     private static void drawBackSpine(VertexConsumer b, MatrixStack matrices, Vec3d cam,
                                       ClientPlayerEntity player, float delta) {
         Vec3d pos = player.getLerpedPos(delta);
@@ -101,13 +104,14 @@ public final class SandRenderer {
         Matrix4f m = matrices.peek().getPositionMatrix();
 
         float pulse = 0.75f + 0.25f * (float) Math.sin(System.nanoTime() / 1.5e8);
+        // спина модели игрока находится на z = -0.117, сегменты наполовину врезаны в неё: сидят плотно
         for (int i = 0; i < 6; i++) {
-            float yTop = 1.42f - i * 0.095f;
-            float yBot = yTop - 0.075f;
-            Models.box(b, m, -0.065f, yBot, -0.215f, 0.065f, yTop, -0.16f, 38, 70, 66, 255, false);
+            float yTop = 1.38f - i * 0.098f;
+            float yBot = yTop - 0.080f;
+            Models.box(b, m, -0.050f, yBot, -0.150f, 0.050f, yTop, -0.108f, 36, 66, 62, 255, false);
             if (i == 1 || i == 4) {
                 // зелёный огонёк на сегменте
-                Models.box(b, m, -0.035f, yBot + 0.02f, -0.225f, 0.035f, yTop - 0.02f, -0.21f,
+                Models.box(b, m, -0.026f, yBot + 0.022f, -0.158f, 0.026f, yTop - 0.022f, -0.140f,
                         (int) (120 * pulse), (int) (255 * pulse), (int) (110 * pulse), 255, true);
             }
         }

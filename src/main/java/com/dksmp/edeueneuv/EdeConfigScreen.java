@@ -40,6 +40,13 @@ public class EdeConfigScreen extends Screen {
                 .dimensions(x, y + 112, 200, 20)
                 .build());
 
+        this.addDrawableChild(ButtonWidget.builder(dodgeLabel(), button -> {
+                    EdeConfig.passiveDodge = !EdeConfig.passiveDodge;
+                    button.setMessage(dodgeLabel());
+                })
+                .dimensions(x, y + 140, 200, 20)
+                .build());
+
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), button -> this.close())
                 .dimensions(x, this.height - 40, 200, 20)
                 .build());
@@ -47,6 +54,10 @@ public class EdeConfigScreen extends Screen {
 
     private static Text camLabel() {
         return Text.literal("Камера от лица настоящей стрелы: " + (EdeConfig.realArrowCam ? "ВКЛ" : "ВЫКЛ"));
+    }
+
+    private static Text dodgeLabel() {
+        return Text.literal("Пассивный уворот от снарядов: " + (EdeConfig.passiveDodge ? "ВКЛ" : "ВЫКЛ"));
     }
 
     @Override

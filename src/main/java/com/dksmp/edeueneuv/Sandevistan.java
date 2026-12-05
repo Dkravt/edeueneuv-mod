@@ -12,7 +12,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.network.packet.Packet;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
@@ -22,7 +21,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -38,14 +36,16 @@ public final class Sandevistan {
 
     /** Сколько тиков надо держать кнопку, чтобы включилась версия с блинком (0.5 секунды). */
     private static final int HOLD_TICKS = 10;
-    /** Блинк сам отпускается через это время (6 секунд), чтобы сервер не откатывал. */
-    private static final int BLINK_MAX_TICKS = 120;
+    /** Страховка: блинк сам отпускается только через 45 секунд (чтобы очередь пакетов не росла бесконечно). */
+    private static final int BLINK_MAX_TICKS = 900;
     /** Стартовая скорость разгона, блоков в секунду. */
     public static final double BASE_SPEED = 5.0;
     /** За сколько секунд скорость доходит до максимума. */
     private static final double RAMP_SECONDS = 2.0;
-    /** Реальная скорость, с которой начинают появляться афтеримиджи (блоков в секунду). */
-    private static final double GHOST_MIN_SPEED = 6.0;
+    /** Через сколько блоков пути появляется новый афтеримидж (чтобы они шли цепочкой, а не кучей). */
+    private static final double GHOST_SPACING = 0.9;
+    /** Сколько тиков живёт мой афтеримидж. */
+    public static final int GHOST_LIFE = 24;
     /** Сколько тиков живут афтеримиджи окружающих. */
     private static final int OTHER_LIFE = 16;
     /** Длина анимации импланта в тиках. */
@@ -86,6 +86,9 @@ public final class Sandevistan {
     public static final Map<Integer, ArrayDeque<Ghost>> otherTrails = new HashMap<>();
 
     private static KeyBinding key;
+    private static boolean pressLatched = false;
+    private static boolean blockUntilRelease = false;
+    private static Vec3d lastGhostPos = null;
     private static int holdTicks = 0;
     private static int blinkTicks = 0;
     private static double speed = 0.0;
@@ -102,6 +105,13 @@ public final class Sandevistan {
                 "key.edeueneuv.skill2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.edeueneuv"));
     }
 
+    /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
+    public static void addDodgeGhost(Vec3d at, float yaw) {
+        phaseCounter += 2;
+        ownGhosts.addLast(new Ghost(at, yaw, phaseCounter, 0.6f, 1.8f, true));
+        while (ownGhosts.size() > Math.max(4, EdeConfig.sandGhosts)) ownGhosts.removeFirst();
+    }
+
     public static boolean active() {
         return normalActive || blinkActive;
     }
@@ -113,6 +123,9 @@ public final class Sandevistan {
         ownGhosts.clear();
         otherTrails.clear();
         holdTicks = 0;
+        pressLatched = false;
+        blockUntilRelease = false;
+        lastGhostPos = null;
         blinkTicks = 0;
         speed = 0.0;
         measured = 0.0;
@@ -137,18 +150,29 @@ public final class Sandevistan {
         }
 
         if (pressed) {
-            holdTicks++;
-            if (holdTicks == HOLD_TICKS && !blinkActive) {
-                startBlink(client);
-            }
-        } else {
-            if (holdTicks > 0) {
+            if (!pressLatched) {
+                pressLatched = true;
+                holdTicks = 0;
                 if (blinkActive) {
+                    // Блинк включён: любое нажатие выключает его
                     endBlink(client);
-                } else if (holdTicks < HOLD_TICKS) {
-                    toggleNormal(client);
+                    blockUntilRelease = true;
                 }
             }
+            if (!blockUntilRelease) {
+                holdTicks++;
+                if (holdTicks == HOLD_TICKS) {
+                    // Немного зажал: версия с блинком включилась и держится сама, кнопку держать не надо
+                    startBlink(client);
+                    blockUntilRelease = true;
+                }
+            }
+        } else {
+            if (pressLatched && !blockUntilRelease && holdTicks > 0 && holdTicks < HOLD_TICKS) {
+                toggleNormal(client); // короткое нажатие: обычная версия вкл/выкл
+            }
+            pressLatched = false;
+            blockUntilRelease = false;
             holdTicks = 0;
         }
 
@@ -234,8 +258,9 @@ public final class Sandevistan {
         tickCounter++;
 
         Vec3d pos = player.getPos();
-        double moved3d = lastPos == null ? 0.0 : pos.distanceTo(lastPos);
-        double moved = lastPos == null ? 0.0 : Math.hypot(pos.x - lastPos.x, pos.z - lastPos.z);
+        Vec3d prev = lastPos;
+        double moved3d = prev == null ? 0.0 : pos.distanceTo(prev);
+        double moved = prev == null ? 0.0 : Math.hypot(pos.x - prev.x, pos.z - prev.z);
         lastPos = pos;
         measured = measured * 0.6 + moved * 20.0 * 0.4;
 
@@ -248,12 +273,11 @@ public final class Sandevistan {
         }
 
         // Состарим старые афтеримиджи
-        int life = Math.max(4, EdeConfig.sandGhosts);
         Iterator<Ghost> it = ownGhosts.iterator();
         while (it.hasNext()) {
             Ghost g = it.next();
             g.age++;
-            if (g.age > life) it.remove();
+            if (g.age > GHOST_LIFE) it.remove();
         }
         Iterator<Map.Entry<Integer, ArrayDeque<Ghost>>> eit = otherTrails.entrySet().iterator();
         while (eit.hasNext()) {
@@ -262,11 +286,19 @@ public final class Sandevistan {
             if (trail.isEmpty()) eit.remove();
         }
 
-        // Мои афтеримиджи: каждый тик, пока бегу достаточно быстро
-        if (active() && moved3d > 0.05 && (blinkActive || measured >= GHOST_MIN_SPEED)) {
-            phaseCounter++;
-            ownGhosts.addLast(new Ghost(pos, player.bodyYaw, phaseCounter, 0.6f, 1.8f, blinkActive));
-            while (ownGhosts.size() > life) ownGhosts.removeFirst();
+        // Мои афтеримиджи: цепочкой, через каждые 0.9 блока пути, лицом по ходу бега, поза шага чередуется
+        if (!active()) {
+            lastGhostPos = null;
+        } else if (moved3d > 0.05) {
+            if (lastGhostPos == null || pos.distanceTo(lastGhostPos) >= GHOST_SPACING) {
+                float runYaw = moved > 0.01 && prev != null
+                        ? (float) Math.toDegrees(Math.atan2(-(pos.x - prev.x), pos.z - prev.z))
+                        : player.bodyYaw;
+                phaseCounter += 2;
+                ownGhosts.addLast(new Ghost(pos, runYaw, phaseCounter, 0.6f, 1.8f, blinkActive));
+                while (ownGhosts.size() > Math.max(4, EdeConfig.sandGhosts)) ownGhosts.removeFirst();
+                lastGhostPos = pos;
+            }
         }
 
         // Версия с блинком: афтеримиджи и у всех окружающих
@@ -293,9 +325,10 @@ public final class Sandevistan {
             ArrayDeque<Ghost> trail = otherTrails.computeIfAbsent(e.getId(), k -> new ArrayDeque<>());
             Ghost last = trail.peekLast();
             Vec3d p = living.getPos();
-            if (last != null && last.pos.squaredDistanceTo(p) < 0.0025) continue; // стоит: след не нужен
-            trail.addLast(new Ghost(p, living.bodyYaw, tickCounter, living.getWidth(), living.getHeight(), true));
-            while (trail.size() > 4) trail.removeFirst();
+            if (last != null && last.pos.squaredDistanceTo(p) < 0.64) continue; // стоит или идёт медленно: след не нужен
+            trail.addLast(new Ghost(p, living.bodyYaw, trail.size() * 2f + tickCounter, living.getWidth(),
+                    living.getHeight(), true));
+            while (trail.size() > 5) trail.removeFirst();
             recorded++;
         }
     }
@@ -311,12 +344,6 @@ public final class Sandevistan {
 
         if (animTick >= 0) {
             drawAnimation(ctx, w, h);
-        }
-
-        if (active()) {
-            String text = String.format(Locale.ROOT, "Сандевистан: %.1f блоков/с%s",
-                    Math.min(measured, EdeConfig.sandMaxSpeed * 1.3), blinkActive ? "  [блинк]" : "");
-            ctx.drawCenteredTextWithShadow(client.textRenderer, Text.literal(text), w / 2, h - 108, 0xFF8EF0FF);
         }
     }
 

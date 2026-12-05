@@ -19,6 +19,8 @@ public final class EdeConfig {
     public static int sandMaxSpeed = 30;
     /** Сколько кадров-афтеримиджей показывать за тобой (4..20). Меньше = меньше нагрузка на слабый ПК. */
     public static int sandGhosts = 12;
+    /** Пассивный уворот: от летящих в тебя стрел и снарядов отскакиваешь в сторону. */
+    public static boolean passiveDodge = true;
     /** Камера от лица настоящей стрелы, когда стреляешь из лука со стрелами. */
     public static boolean realArrowCam = true;
     /** Сколько раз уже использовали возврат по кнопке X (каждый 30-й раз играет особый звук). */
@@ -32,6 +34,7 @@ public final class EdeConfig {
         int sandMaxSpeed = 30;
         int sandGhosts = 12;
         boolean realArrowCam = true;
+        boolean passiveDodge = true;
         int rewindUses = 0;
     }
 
@@ -53,6 +56,7 @@ public final class EdeConfig {
                 sandMaxSpeed = clamp(d.sandMaxSpeed, 5, 30);
                 sandGhosts = clamp(d.sandGhosts, 4, 20);
                 realArrowCam = d.realArrowCam;
+                passiveDodge = d.passiveDodge;
                 rewindUses = Math.max(0, d.rewindUses);
             }
         } catch (Exception e) {
@@ -67,6 +71,7 @@ public final class EdeConfig {
         d.sandMaxSpeed = sandMaxSpeed;
         d.sandGhosts = sandGhosts;
         d.realArrowCam = realArrowCam;
+        d.passiveDodge = passiveDodge;
         d.rewindUses = rewindUses;
         try {
             Files.writeString(path(), GSON.toJson(d));
