@@ -81,6 +81,50 @@ public final class Models {
         matrices.pop();
     }
 
+    /**
+     * Призрак игрока в той же позе, что была у тебя: стоит или бежит (pose 0), пригнулся (1) или лежит
+     * горизонтально, как при плавании, ползании и полёте на элитрах (2). swing = размах рук и ног в градусах.
+     */
+    public static void drawPoseGhost(VertexConsumer b, MatrixStack matrices, Vec3d cam, Vec3d pos,
+                                     float bodyYaw, float swing, int pose, float pitch,
+                                     int r, int g, int bl, int alpha) {
+        drawPoseGhost(b, matrices, cam, pos, bodyYaw, swing, pose, pitch, 1f, r, g, bl, alpha);
+    }
+
+    /** То же, но с размером (для мобов выше или ниже игрока). */
+    public static void drawPoseGhost(VertexConsumer b, MatrixStack matrices, Vec3d cam, Vec3d pos,
+                                     float bodyYaw, float swing, int pose, float pitch, float scale,
+                                     int r, int g, int bl, int alpha) {
+        matrices.push();
+        matrices.translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+        if (scale != 1f) {
+            matrices.scale(scale, scale, scale);
+        }
+
+        if (pose == 2) {
+            // горизонтально: голова вперёд, наклон по взгляду
+            matrices.translate(0.0, 0.3, 0.0);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f + pitch));
+            matrices.translate(0.0, -1.0, 0.0);
+        } else if (pose == 1) {
+            // пригнулся: корпус наклонён вперёд и чуть ниже
+            matrices.translate(0.0, -0.08, 0.0);
+            matrices.translate(0.0, 0.70, 0.0);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(26f));
+            matrices.translate(0.0, -0.70, 0.0);
+        }
+
+        limb(b, matrices, 0f, 24f, 0f, -4f, 0f, -4f, 4f, 8f, 4f, r, g, bl, alpha);          // голова
+        limb(b, matrices, 0f, 12f, 0f, -4f, 0f, -2f, 4f, 12f, 2f, r, g, bl, alpha);          // туловище
+        limb(b, matrices, -6f, 22f, swing, -2f, -10f, -2f, 2f, 2f, 2f, r, g, bl, alpha);     // рука
+        limb(b, matrices, 6f, 22f, -swing, -2f, -10f, -2f, 2f, 2f, 2f, r, g, bl, alpha);     // рука
+        limb(b, matrices, -2f, 12f, -swing, -2f, -12f, -2f, 2f, 0f, 2f, r, g, bl, alpha);    // нога
+        limb(b, matrices, 2f, 12f, swing, -2f, -12f, -2f, 2f, 0f, 2f, r, g, bl, alpha);      // нога
+
+        matrices.pop();
+    }
+
     private static void limb(VertexConsumer b, MatrixStack matrices, float pivotX, float pivotY, float angle,
                              float x1, float y1, float z1, float x2, float y2, float z2,
                              int r, int g, int bl, int alpha) {

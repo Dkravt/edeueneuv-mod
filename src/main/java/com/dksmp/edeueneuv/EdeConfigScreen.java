@@ -57,7 +57,7 @@ public class EdeConfigScreen extends Screen {
     }
 
     private static Text dodgeLabel() {
-        return Text.literal("Пассивный уворот от снарядов: " + (EdeConfig.passiveDodge ? "ВКЛ" : "ВЫКЛ"));
+        return Text.literal("Пассивный уворот: " + (EdeConfig.passiveDodge ? "ВКЛ" : "ВЫКЛ"));
     }
 
     @Override

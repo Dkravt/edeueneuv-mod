@@ -40,20 +40,21 @@ public final class SandRenderer {
         RenderLayer layer = RenderLayer.getEntityTranslucent(WHITE);
         VertexConsumer b = consumers.getBuffer(layer);
 
-        // Мои афтеримиджи
+        // Мои афтеримиджи: цвета идут по кругу, поза и шаг повторяют мои
         for (Sandevistan.Ghost g : Sandevistan.ownGhosts) {
             float fade = 1f - g.age / (float) life;
             if (fade <= 0f) continue;
-            int[] c = g.blink ? Sandevistan.COLOR_BLINK : Sandevistan.COLOR_NORMAL;
-            Models.drawGhost(b, matrices, cam, g.pos, g.yaw, g.phase, c[0], c[1], c[2], alpha(0.42f * fade));
+            int[] c = Sandevistan.COLORS[g.color % Sandevistan.COLORS.length];
+            Models.drawPoseGhost(b, matrices, cam, g.pos, g.yaw, g.swing, g.pose, g.pitch,
+                    c[0], c[1], c[2], alpha(0.46f * fade));
         }
 
-        // Афтеримиджи окружающих (версия с блинком)
+        // Синие следы всех остальных вокруг
         for (ArrayDeque<Sandevistan.Ghost> trail : Sandevistan.otherTrails.values()) {
             for (Sandevistan.Ghost g : trail) {
-                float fade = 1f - g.age / 16f;
+                float fade = 1f - g.age / (float) Sandevistan.OTHER_LIFE;
                 if (fade <= 0f) continue;
-                drawOther(b, matrices, cam, g, alpha(0.34f * fade));
+                drawOther(b, matrices, cam, g, alpha(0.36f * fade));
             }
         }
 
@@ -74,9 +75,9 @@ public final class SandRenderer {
 
     /** Афтеримидж чужого моба/игрока: людей рисуем как человека, остальных как коробку. */
     private static void drawOther(VertexConsumer b, MatrixStack matrices, Vec3d cam, Sandevistan.Ghost g, int alpha) {
-        int[] c = Sandevistan.COLOR_BLINK;
+        int[] c = Sandevistan.OTHER_COLOR;
         if (g.height / g.width >= 2.0f) {
-            Models.drawGhostScaled(b, matrices, cam, g.pos, g.yaw, g.phase, g.height / 1.8f,
+            Models.drawPoseGhost(b, matrices, cam, g.pos, g.yaw, g.swing, 0, 0f, g.height / 1.8f,
                     c[0], c[1], c[2], alpha);
         } else {
             matrices.push();
