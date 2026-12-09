@@ -1,6 +1,5 @@
 package com.dksmp.edeueneuv;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -13,7 +12,6 @@ import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.network.packet.Packet;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
@@ -51,8 +49,8 @@ public final class Sandevistan {
     public static final int GHOST_LIFE = 24;
     /** Сколько тиков живут синие следы окружающих. */
     public static final int OTHER_LIFE = 16;
-    /** Длина анимации (затемнение и рентген позвоночника) в тиках. */
-    private static final int ANIM_TICKS = 38;
+    /** Сколько тиков (секунда) светится обводка вокруг тебя при включении. */
+    private static final int OUTLINE_TICKS = 20;
     private static final int TINT_RGB = 0x1FA84A;
 
     /** Круг цветов моих афтеримиджей: фиолетовый, красный, жёлтый, зелёный, синий. */
@@ -65,8 +63,6 @@ public final class Sandevistan {
     };
     /** Цвет следов окружающих: синий. */
     public static final int[] OTHER_COLOR = {60, 150, 255};
-
-    private static final Identifier SPINE_B = Identifier.of("edeueneuv", "textures/spine_b.png");
 
     /** Афтеримидж: где стоял, куда смотрел, в какой позе и каким цветом рисовать. */
     public static final class Ghost {
@@ -106,7 +102,8 @@ public final class Sandevistan {
     private static double speed = 0.0;
     private static Vec3d lastPos = null;
     private static Vec3d lastGhostPos = null;
-    private static int animTick = -1;
+    /** Сколько тиков прошло с включения (для обводки вокруг тебя), -1 = обводки нет. */
+    private static int outlineTick = -1;
     private static float tint = 0f;
     private static int colorCounter = 0;
     private static int tickCounter = 0;
@@ -144,7 +141,7 @@ public final class Sandevistan {
         blinkTicks = 0;
         speed = 0.0;
         lastPos = null;
-        animTick = -1;
+        outlineTick = -1;
         tint = 0f;
     }
 
@@ -202,7 +199,7 @@ public final class Sandevistan {
         } else {
             normalActive = true;
             speed = 0.0;
-            animTick = 0;
+            outlineTick = 0;
         }
     }
 
@@ -212,7 +209,7 @@ public final class Sandevistan {
         blinkTicks = 0;
         queue.clear();
         speed = 0.0;
-        animTick = 0;
+        outlineTick = 0;
     }
 
     private static void endBlink(MinecraftClient client) {
@@ -335,9 +332,9 @@ public final class Sandevistan {
         // Зелёный оттенок мира (одинаковый в обеих версиях) и анимация
         float target = active() ? 1f : 0f;
         tint += (target - tint) * 0.2f;
-        if (animTick >= 0) {
-            animTick++;
-            if (animTick >= ANIM_TICKS) animTick = -1;
+        if (outlineTick >= 0) {
+            outlineTick++;
+            if (outlineTick >= OUTLINE_TICKS) outlineTick = -1;
         }
     }
 
@@ -368,43 +365,41 @@ public final class Sandevistan {
             ctx.fill(0, 0, w, h, (a << 24) | TINT_RGB);
         }
 
-        if (animTick >= 0) {
-            drawAnimation(ctx, w, h);
+        // Секунда переливающейся обводки: голубой, потом тёмно-синий, потом зелёный (видно и от первого лица)
+        if (outlineTick >= 0) {
+            float t = outlineTick / (float) OUTLINE_TICKS;
+            Hud.edgeStrips(ctx, w, h, outlineColor(), 1f - t * 0.7f);
         }
     }
 
-    /** При включении: затемнение и светящийся рентген позвоночника. */
-    private static void drawAnimation(DrawContext ctx, int w, int h) {
-        int t = animTick;
-        float blackA;
-        float bA;
-        if (t < 8) {
-            blackA = 0.82f * (t / 8f);
-            bA = 0f;
-        } else if (t < 30) {
-            blackA = 0.82f;
-            bA = Math.min(1f, (t - 8) / 4f);
-        } else {
-            float f = (t - 30) / 8f;
-            blackA = 0.82f * (1f - f);
-            bA = 1f - f;
-        }
+    /** Светится ли сейчас обводка вокруг этого существа (только вокруг тебя, и только секунду после включения). */
+    public static boolean shouldOutline(Entity entity) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return outlineTick >= 0 && client.player != null && entity == client.player;
+    }
 
-        if (blackA > 0f) {
-            ctx.fill(0, 0, w, h, ((int) (blackA * 255f) << 24));
+    /** Цвет обводки: голубой, переходящий в тёмно-синий, а потом в зелёный (RGB). */
+    public static int outlineColor() {
+        float t = Math.max(0f, Math.min(1f, outlineTick / (float) OUTLINE_TICKS));
+        int[] c0 = {70, 220, 255};   // голубой
+        int[] c1 = {25, 60, 200};    // тёмно-синий
+        int[] c2 = {70, 235, 100};   // зелёный
+        int[] from;
+        int[] to;
+        float f;
+        if (t < 0.45f) {
+            from = c0;
+            to = c1;
+            f = t / 0.45f;
+        } else {
+            from = c1;
+            to = c2;
+            f = (t - 0.45f) / 0.55f;
         }
-        if (bA > 0f) {
-            int ih = (int) (h * 0.85f);
-            int iw = (int) (ih * 320f / 370f);
-            int x = (w - iw) / 2;
-            int y = (h - ih) / 2;
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(1f, 1f, 1f, bA);
-            ctx.drawTexture(SPINE_B, x, y, iw, ih, 0f, 0f, 320, 370, 320, 370);
-            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-            RenderSystem.disableBlend();
-        }
+        int r = (int) (from[0] + (to[0] - from[0]) * f);
+        int g = (int) (from[1] + (to[1] - from[1]) * f);
+        int b = (int) (from[2] + (to[2] - from[2]) * f);
+        return (r << 16) | (g << 8) | b;
     }
 
     private Sandevistan() {}
