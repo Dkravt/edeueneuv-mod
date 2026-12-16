@@ -28,8 +28,8 @@ import java.util.Map;
  *  - Нажать C: набор скорости от 5 до максимума (по умолчанию 30 блоков/с). Нажать ещё раз: выключить.
  *  - Немного зажать C: то же самое, но с блинком (сервер видит тебя на старом месте). Кнопку держать не надо:
  *    версия включилась и работает сама. Нажать C ещё раз: выключить, и ты переносишься, куда добежал.
- *  - Эффекты у обеих версий одинаковые: за тобой остаются афтеримиджи, цвета идут по кругу
- *    (фиолетовый, красный, жёлтый, зелёный, синий) и повторяют твои движения (стоя, пригнувшись, вплавь).
+ *  - Эффекты у обеих версий одинаковые: за тобой остаются афтеримиджи, цвета идут по градиенту
+ *    зелёный → голубой → синий → фиолетовый → розовый → красный и повторяют твои движения.
  *    У всех остальных вокруг остаются синие следы. Мир чуть зеленеет.
  *  - Имплант-позвоночник на спине.
  */
@@ -43,17 +43,19 @@ public final class Sandevistan {
     public static final double BASE_SPEED = 5.0;
     /** За сколько секунд скорость доходит до максимума. */
     private static final double RAMP_SECONDS = 2.0;
-    /** Через сколько блоков пути появляется новый афтеримидж (чтобы они шли цепочкой, а не кучей). */
-    private static final double GHOST_SPACING = 0.9;
+    /** Расстояние между соседними копиями в плотном шлейфе. */
+    private static final double GHOST_SPACING = 0.22;
+    /** Ограничивает число интерполированных копий за один тик при резких скачках позиции. */
+    private static final int MAX_GHOSTS_PER_TICK = 12;
     /** Сколько тиков живёт мой афтеримидж. */
-    public static final int GHOST_LIFE = 24;
+    public static final int GHOST_LIFE = 32;
     /** Сколько тиков живут синие следы окружающих. */
     public static final int OTHER_LIFE = 16;
     /** Сколько тиков (секунда) светится обводка вокруг тебя при включении. */
     private static final int OUTLINE_TICKS = 20;
     private static final int TINT_RGB = 0x1FA84A;
 
-    /** Круг цветов моих афтеримиджей: фиолетовый, красный, жёлтый, зелёный, синий. */
+    /** Палитра для отдельных призраков пассивного уклонения; шлейф Сандевистана использует градиент рендера. */
     public static final int[][] COLORS = {
             {150, 70, 225},
             {230, 50, 65},
@@ -68,15 +70,21 @@ public final class Sandevistan {
     public static final class Ghost {
         public final Vec3d pos;
         public final float yaw;
-        public final float swing;   // размах рук и ног в градусах (как у настоящей модели)
-        public final int pose;      // 0 = стоит или бежит, 1 = пригнулся, 2 = горизонтально (плывёт, ползёт, элитры)
+        public final float swing;
+        public final int pose;      // 0 = стоит или бежит, 1 = пригнулся, 2 = горизонтально
         public final float pitch;
         public final float width;
         public final float height;
         public final int color;     // индекс в COLORS, -1 = синий след окружающих
+        public final boolean dodgeGhost;
         public int age = 0;
 
         Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height, int color) {
+            this(pos, yaw, swing, pose, pitch, width, height, color, false);
+        }
+
+        Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height,
+              int color, boolean dodgeGhost) {
             this.pos = pos;
             this.yaw = yaw;
             this.swing = swing;
@@ -85,6 +93,7 @@ public final class Sandevistan {
             this.width = width;
             this.height = height;
             this.color = color;
+            this.dodgeGhost = dodgeGhost;
         }
     }
 
@@ -109,14 +118,13 @@ public final class Sandevistan {
     private static int tickCounter = 0;
 
     public static void registerKey() {
-        // C: Сандевистан (нажать = скорость, немного зажать = версия с блинком). Меняется в настройках управления.
         key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.edeueneuv"));
     }
 
     /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
     public static void addDodgeGhost(Vec3d at, float yaw) {
-        ownGhosts.addLast(new Ghost(at, yaw, 0f, 0, 0f, 0.6f, 1.8f, nextColor()));
+        ownGhosts.addLast(new Ghost(at, yaw, 0f, 0, 0f, 0.6f, 1.8f, nextColor(), true));
         while (ownGhosts.size() > Math.max(4, EdeConfig.sandGhosts)) ownGhosts.removeFirst();
     }
 
@@ -165,7 +173,6 @@ public final class Sandevistan {
                 pressLatched = true;
                 holdTicks = 0;
                 if (blinkActive) {
-                    // Блинк включён: любое нажатие выключает его
                     endBlink(client);
                     blockUntilRelease = true;
                 }
@@ -173,14 +180,13 @@ public final class Sandevistan {
             if (!blockUntilRelease) {
                 holdTicks++;
                 if (holdTicks == HOLD_TICKS) {
-                    // Немного зажал: версия с блинком включилась и держится сама, кнопку держать не надо
                     startBlink(client);
                     blockUntilRelease = true;
                 }
             }
         } else {
             if (pressLatched && !blockUntilRelease && holdTicks > 0 && holdTicks < HOLD_TICKS) {
-                toggleNormal(); // короткое нажатие: обычная версия вкл/выкл
+                toggleNormal();
             }
             pressLatched = false;
             blockUntilRelease = false;
@@ -213,7 +219,6 @@ public final class Sandevistan {
     }
 
     private static void endBlink(MinecraftClient client) {
-        // Сначала выключаем блинк, потом по порядку отправляем всё накопленное движение
         blinkActive = false;
         speed = 0.0;
         ClientPlayNetworkHandler handler = client.getNetworkHandler();
@@ -296,11 +301,24 @@ public final class Sandevistan {
             if (trail.isEmpty()) eit.remove();
         }
 
-        // Мои афтеримиджи: цепочкой, через каждые 0.9 блока пути, цвета по кругу, поза и шаг как у меня
+        // Плотный шлейф: если за один тик пройдено несколько шагов, вставляем все промежуточные копии.
+        // Это сохраняет равномерное расстояние даже на максимальной скорости.
         if (!active()) {
             lastGhostPos = null;
         } else if (moved3d > 0.05) {
-            if (lastGhostPos == null || pos.distanceTo(lastGhostPos) >= GHOST_SPACING) {
+            if (lastGhostPos == null) {
+                lastGhostPos = prev == null ? pos : prev;
+            }
+            Vec3d segmentStart = lastGhostPos;
+            double segmentDistance = segmentStart.distanceTo(pos);
+
+            // Телепорты и большие скачки позиции не превращаем в длинную линию фантомов.
+            if (segmentDistance > 3.0) {
+                lastGhostPos = pos;
+            } else if (segmentDistance >= GHOST_SPACING) {
+                int samples = Math.min(MAX_GHOSTS_PER_TICK,
+                        (int) Math.floor(segmentDistance / GHOST_SPACING));
+
                 EntityPose pose = player.getPose();
                 int poseKind = (pose == EntityPose.SWIMMING || pose == EntityPose.FALL_FLYING) ? 2
                         : (pose == EntityPose.CROUCHING ? 1 : 0);
@@ -317,10 +335,18 @@ public final class Sandevistan {
                     yaw = player.bodyYaw;
                 }
 
-                ownGhosts.addLast(new Ghost(pos, yaw, swing, poseKind, player.getPitch(),
-                        0.6f, 1.8f, nextColor()));
-                while (ownGhosts.size() > Math.max(4, EdeConfig.sandGhosts)) ownGhosts.removeFirst();
-                lastGhostPos = pos;
+                for (int i = 1; i <= samples; i++) {
+                    double distanceAlong = Math.min(segmentDistance, i * GHOST_SPACING);
+                    Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
+                    ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
+                            0.6f, 1.8f, nextColor()));
+                }
+
+                // Оставляем непройденный остаток сегмента, чтобы шаг не сбрасывался каждый тик.
+                double consumedDistance = Math.min(segmentDistance, samples * GHOST_SPACING);
+                lastGhostPos = segmentStart.lerp(pos, consumedDistance / segmentDistance);
+
+                while (ownGhosts.size() > Math.max(20, EdeConfig.sandTrailGhosts)) ownGhosts.removeFirst();
             }
         }
 
@@ -348,7 +374,7 @@ public final class Sandevistan {
             ArrayDeque<Ghost> trail = otherTrails.computeIfAbsent(e.getId(), k -> new ArrayDeque<>());
             Ghost last = trail.peekLast();
             Vec3d p = living.getPos();
-            if (last != null && last.pos.squaredDistanceTo(p) < 0.64) continue; // стоит или идёт медленно: след не нужен
+            if (last != null && last.pos.squaredDistanceTo(p) < 0.64) continue;
             float swing = (float) Math.sin((trail.size() * 2f + tickCounter) * 0.9f) * 38f;
             trail.addLast(new Ghost(p, living.bodyYaw, swing, 0, 0f, living.getWidth(), living.getHeight(), -1));
             while (trail.size() > 5) trail.removeFirst();
@@ -359,31 +385,27 @@ public final class Sandevistan {
     // ===================== ЭКРАН =====================
 
     public static void drawHud(DrawContext ctx, MinecraftClient client, int w, int h) {
-        // Зелёный мир
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
             ctx.fill(0, 0, w, h, (a << 24) | TINT_RGB);
         }
 
-        // Секунда переливающейся обводки: голубой, потом тёмно-синий, потом зелёный (видно и от первого лица)
         if (outlineTick >= 0) {
             float t = outlineTick / (float) OUTLINE_TICKS;
             Hud.edgeStrips(ctx, w, h, outlineColor(), 1f - t * 0.7f);
         }
     }
 
-    /** Светится ли сейчас обводка вокруг этого существа (только вокруг тебя, и только секунду после включения). */
     public static boolean shouldOutline(Entity entity) {
         MinecraftClient client = MinecraftClient.getInstance();
         return outlineTick >= 0 && client.player != null && entity == client.player;
     }
 
-    /** Цвет обводки: голубой, переходящий в тёмно-синий, а потом в зелёный (RGB). */
     public static int outlineColor() {
         float t = Math.max(0f, Math.min(1f, outlineTick / (float) OUTLINE_TICKS));
-        int[] c0 = {70, 220, 255};   // голубой
-        int[] c1 = {25, 60, 200};    // тёмно-синий
-        int[] c2 = {70, 235, 100};   // зелёный
+        int[] c0 = {70, 220, 255};
+        int[] c1 = {25, 60, 200};
+        int[] c2 = {70, 235, 100};
         int[] from;
         int[] to;
         float f;

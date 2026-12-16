@@ -17,8 +17,10 @@ public final class EdeConfig {
     public static int eyeSeconds = 8;
     /** Максимальная скорость Сандевистана в блоках в секунду (5..30). Разгон идёт от 5. */
     public static int sandMaxSpeed = 30;
-    /** Сколько кадров-афтеримиджей показывать за тобой (4..20). Меньше = меньше нагрузка на слабый ПК. */
+    /** Сколько копий сохраняет пассивное уклонение (4..20), как в прежней версии. */
     public static int sandGhosts = 12;
+    /** Сколько копий отображает шлейф Сандевистана (20..36). */
+    public static int sandTrailGhosts = 28;
     /** Пассивный уворот: от летящих в тебя стрел и снарядов отскакиваешь в сторону. */
     public static boolean passiveDodge = true;
     /** Камера от лица настоящей стрелы, когда стреляешь из лука со стрелами. */
@@ -33,6 +35,7 @@ public final class EdeConfig {
         int eyeSeconds = 8;
         int sandMaxSpeed = 30;
         int sandGhosts = 12;
+        int sandTrailGhosts = 28;
         boolean realArrowCam = true;
         boolean passiveDodge = true;
         int rewindUses = 0;
@@ -55,6 +58,7 @@ public final class EdeConfig {
                 eyeSeconds = clamp(d.eyeSeconds, 2, 20);
                 sandMaxSpeed = clamp(d.sandMaxSpeed, 5, 30);
                 sandGhosts = clamp(d.sandGhosts, 4, 20);
+                sandTrailGhosts = clamp(d.sandTrailGhosts, 20, 36);
                 realArrowCam = d.realArrowCam;
                 passiveDodge = d.passiveDodge;
                 rewindUses = Math.max(0, d.rewindUses);
@@ -70,6 +74,7 @@ public final class EdeConfig {
         d.eyeSeconds = eyeSeconds;
         d.sandMaxSpeed = sandMaxSpeed;
         d.sandGhosts = sandGhosts;
+        d.sandTrailGhosts = sandTrailGhosts;
         d.realArrowCam = realArrowCam;
         d.passiveDodge = passiveDodge;
         d.rewindUses = rewindUses;

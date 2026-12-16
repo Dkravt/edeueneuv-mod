@@ -20,6 +20,14 @@ import java.util.ArrayDeque;
 public final class SandRenderer {
 
     private static final Identifier WHITE = Identifier.of("edeueneuv", "textures/white.png");
+    private static final int[][] TRAIL_COLORS = {
+            {35, 245, 75},
+            {20, 235, 220},
+            {35, 105, 255},
+            {135, 45, 245},
+            {245, 65, 205},
+            {255, 45, 55}
+    };
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(SandRenderer::render);
@@ -40,13 +48,42 @@ public final class SandRenderer {
         RenderLayer layer = RenderLayer.getEntityTranslucent(WHITE);
         VertexConsumer b = consumers.getBuffer(layer);
 
-        // Мои афтеримиджи: цвета идут по кругу, поза и шаг повторяют мои
+        // Мои афтеримиджи: непрерывный градиент от зелёного у игрока к красному в хвосте.
+        // Старые копии плавно исчезают, а пониженная альфа не даёт слоям стать непрозрачной массой.
+        int totalTrailGhosts = 0;
+        for (Sandevistan.Ghost ghost : Sandevistan.ownGhosts) {
+            if (!ghost.dodgeGhost) totalTrailGhosts++;
+        }
+        int trailIndex = 0;
         for (Sandevistan.Ghost g : Sandevistan.ownGhosts) {
-            float fade = 1f - g.age / (float) life;
-            if (fade <= 0f) continue;
-            int[] c = Sandevistan.COLORS[g.color % Sandevistan.COLORS.length];
-            Models.drawPoseGhost(b, matrices, cam, g.pos, g.yaw, g.swing, g.pose, g.pitch,
-                    c[0], c[1], c[2], alpha(0.46f * fade));
+            int ghostLife = g.dodgeGhost ? 24 : life;
+            float remaining = Math.max(0f, 1f - g.age / (float) ghostLife);
+            float fade = remaining * remaining * (3f - 2f * remaining);
+            if (fade > 0f) {
+                int red;
+                int green;
+                int blue;
+                float opacity;
+                if (!g.dodgeGhost) {
+                    float alongTrail = totalTrailGhosts <= 1 ? 0f
+                            : 1f - trailIndex / (float) (totalTrailGhosts - 1);
+                    int rgb = trailColor(alongTrail);
+                    red = (rgb >> 16) & 0xFF;
+                    green = (rgb >> 8) & 0xFF;
+                    blue = rgb & 0xFF;
+                    opacity = 0.24f * fade;
+                } else {
+                    // Сохраняем прежнюю палитру и длительность отдельных призраков пассивного уклонения.
+                    int[] c = Sandevistan.COLORS[g.color % Sandevistan.COLORS.length];
+                    red = c[0];
+                    green = c[1];
+                    blue = c[2];
+                    opacity = 0.46f * fade;
+                }
+                Models.drawPoseGhost(b, matrices, cam, g.pos, g.yaw, g.swing, g.pose, g.pitch,
+                        red, green, blue, alpha(opacity));
+            }
+            if (!g.dodgeGhost) trailIndex++;
         }
 
         // Синие следы всех остальных вокруг
@@ -67,6 +104,22 @@ public final class SandRenderer {
         if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw(layer);
         }
+    }
+
+    /** Плавная палитра шлейфа: зелёный → голубой → синий → фиолетовый → розовый → красный. */
+    private static int trailColor(float progress) {
+        float scaled = MathHelper.clamp(progress, 0f, 1f) * (TRAIL_COLORS.length - 1);
+        int segment = Math.min(TRAIL_COLORS.length - 2, (int) scaled);
+        float blend = scaled - segment;
+        // Smoothstep убирает линейные переломы между цветовыми участками.
+        blend = blend * blend * (3f - 2f * blend);
+
+        int[] from = TRAIL_COLORS[segment];
+        int[] to = TRAIL_COLORS[segment + 1];
+        int red = Math.round(from[0] + (to[0] - from[0]) * blend);
+        int green = Math.round(from[1] + (to[1] - from[1]) * blend);
+        int blue = Math.round(from[2] + (to[2] - from[2]) * blend);
+        return (red << 16) | (green << 8) | blue;
     }
 
     private static int alpha(float a) {

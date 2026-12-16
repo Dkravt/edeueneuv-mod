@@ -30,21 +30,23 @@ public class EdeConfigScreen extends Screen {
 
         this.addDrawableChild(new ConfigSlider(x, y + 56, 200, "Макс. скорость Сандевистана (блоков/с)",
                 5, 30, EdeConfig.sandMaxSpeed, v -> EdeConfig.sandMaxSpeed = v));
-        this.addDrawableChild(new ConfigSlider(x, y + 84, 200, "Кадров-афтеримиджей Сандевистана",
+        this.addDrawableChild(new ConfigSlider(x, y + 84, 200, "Копий в шлейфе Сандевистана",
+                20, 36, EdeConfig.sandTrailGhosts, v -> EdeConfig.sandTrailGhosts = v));
+        this.addDrawableChild(new ConfigSlider(x, y + 112, 200, "Копий пассивного уклонения",
                 4, 20, EdeConfig.sandGhosts, v -> EdeConfig.sandGhosts = v));
 
         this.addDrawableChild(ButtonWidget.builder(camLabel(), button -> {
                     EdeConfig.realArrowCam = !EdeConfig.realArrowCam;
                     button.setMessage(camLabel());
                 })
-                .dimensions(x, y + 112, 200, 20)
+                .dimensions(x, y + 140, 200, 20)
                 .build());
 
         this.addDrawableChild(ButtonWidget.builder(dodgeLabel(), button -> {
                     EdeConfig.passiveDodge = !EdeConfig.passiveDodge;
                     button.setMessage(dodgeLabel());
                 })
-                .dimensions(x, y + 140, 200, 20)
+                .dimensions(x, y + 168, 200, 20)
                 .build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), button -> this.close())
