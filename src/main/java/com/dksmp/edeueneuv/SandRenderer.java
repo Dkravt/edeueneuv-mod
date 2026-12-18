@@ -14,7 +14,6 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
-import java.util.ArrayDeque;
 
 /** Рисует афтеримиджи Сандевистана (мои и окружающих) и имплант-позвоночник у тебя на спине. */
 public final class SandRenderer {
@@ -35,7 +34,7 @@ public final class SandRenderer {
 
     private static void render(WorldRenderContext context) {
         boolean back = Sandevistan.active() && EdeConfig.showSandevistanModel;
-        if (Sandevistan.ownGhosts.isEmpty() && Sandevistan.otherTrails.isEmpty() && !back) return;
+        if (Sandevistan.ownGhosts.isEmpty() && !back) return;
 
         VertexConsumerProvider consumers = context.consumers();
         MatrixStack matrices = context.matrixStack();
@@ -95,15 +94,6 @@ public final class SandRenderer {
         // Поэтому буфер для геометрических следов нужно получать только после рендера фантомов:
         // ранее полученный VertexConsumer уже может ссылаться на завершённый builder (Not building!).
         VertexConsumer b = consumers.getBuffer(layer);
-
-        // Синие следы всех остальных вокруг
-        for (ArrayDeque<Sandevistan.Ghost> trail : Sandevistan.otherTrails.values()) {
-            for (Sandevistan.Ghost g : trail) {
-                float fade = 1f - g.age / (float) Sandevistan.OTHER_LIFE;
-                if (fade <= 0f) continue;
-                drawOther(b, matrices, cam, g, alpha(0.36f * fade));
-            }
-        }
 
         // Имплант на спине (виден от третьего лица)
         ClientPlayerEntity player = client.player;
