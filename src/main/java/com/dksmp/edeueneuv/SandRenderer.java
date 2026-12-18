@@ -57,8 +57,14 @@ public final class SandRenderer {
         int trailIndex = 0;
         for (Sandevistan.Ghost g : Sandevistan.ownGhosts) {
             int ghostLife = g.dodgeGhost ? 24 : life;
-            float remaining = Math.max(0f, 1f - g.age / (float) ghostLife);
-            float fade = remaining * remaining * (3f - 2f * remaining);
+            // В Blink копии стоят на своих координатах и не исчезают все 30 секунд режима.
+            float fade;
+            if (Sandevistan.blinkActive && !g.dodgeGhost) {
+                fade = 1.0f;
+            } else {
+                float remaining = Math.max(0f, 1f - g.age / (float) ghostLife);
+                fade = remaining * remaining * (3f - 2f * remaining);
+            }
             if (fade > 0f) {
                 int red;
                 int green;
