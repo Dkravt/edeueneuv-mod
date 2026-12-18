@@ -6,6 +6,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.Hand;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -727,14 +728,17 @@ public final class Sandevistan {
                 Vec3d toTarget = target.getPos().subtract(player.getPos()).multiply(1, 0, 1);
                 double distance = toTarget.length();
                 Vec3d toward = distance > 0.001 ? toTarget.normalize() : phantomLastDirection;
-                if (distance > 5.0) {
+                // Фантом держит дистанцию только вплотную; на средней дистанции
+                // продолжает преследовать цель, а не бесконечно кружит вокруг неё.
+                if (distance > 2.8) {
                     movement = toward;
-                } else if (distance < 3.0) {
-                    movement = toward.multiply(-0.7).add(new Vec3d(-toward.z, 0, toward.x).multiply(0.7 * phantomOrbitDirection));
+                    moveSpeed = distance > 8.0 ? 0.31 : 0.26;
                 } else {
-                    movement = new Vec3d(-toward.z, 0, toward.x).multiply(phantomOrbitDirection);
+                    Vec3d tangent = new Vec3d(-toward.z, 0, toward.x)
+                            .multiply(phantomOrbitDirection);
+                    movement = toward.multiply(-0.25).add(tangent.multiply(0.85));
+                    moveSpeed = 0.20;
                 }
-                moveSpeed = 0.24;
 
                 // Только анимация замаха: без атаки, проверки попадания или нанесения урона.
                 if (distance < 4.5 && phantomFeintCooldown <= 0) {
@@ -742,9 +746,18 @@ public final class Sandevistan {
                     phantomFeintCooldown = 38;
                 }
             } else {
-                double angle = phantomOrbitTicks * 0.045;
-                movement = new Vec3d(Math.cos(angle), 0, Math.sin(angle));
-                moveSpeed = 0.18;
+                // Если цель временно потеряна, фантом продолжает разведку по прямой,
+                // а не наматывает круги на одном месте.
+                if (phantomOrbitTicks % 80 == 0) {
+                    double turn = (phantomOrbitTicks % 160 == 0 ? 0.55 : -0.35);
+                    double cos = Math.cos(turn);
+                    double sin = Math.sin(turn);
+                    Vec3d d = phantomLastDirection;
+                    phantomLastDirection = new Vec3d(d.x * cos - d.z * sin, 0,
+                            d.x * sin + d.z * cos).normalize();
+                }
+                movement = phantomLastDirection;
+                moveSpeed = 0.19;
             }
         }
 
@@ -765,9 +778,10 @@ public final class Sandevistan {
     }
 
     private static LivingEntity findPhantomTarget(MinecraftClient client, ClientPlayerEntity player, Entity ignored) {
-        LivingEntity nearestPlayer = findNearestLiving(client, player, 24.0, ignored, true);
-        if (nearestPlayer != null) return nearestPlayer;
-        return findNearestLiving(client, player, 20.0, ignored, false);
+        // Сначала ищем мобов: они являются основными целями поведения Phantom.
+        LivingEntity nearestMob = findNearestLiving(client, player, 32.0, ignored, false);
+        if (nearestMob != null) return nearestMob;
+        return findNearestLiving(client, player, 24.0, ignored, true);
     }
 
     private static LivingEntity findNearestLiving(MinecraftClient client, ClientPlayerEntity player,
@@ -796,14 +810,45 @@ public final class Sandevistan {
     }
 
     private static void movePhantom(MinecraftClient client, ClientPlayerEntity player, Vec3d direction, double moveSpeed) {
-        Vec3d flat = direction.multiply(1, 0, 1);
-        if (flat.lengthSquared() < 0.001) flat = phantomLastDirection;
-        flat = flat.normalize();
+        Vec3d desired = direction.multiply(1, 0, 1);
+        if (desired.lengthSquared() < 0.001) desired = phantomLastDirection;
+        desired = desired.normalize();
 
-        BlockPos ahead = BlockPos.ofFloored(player.getX() + flat.x * 1.1,
-                player.getY(), player.getZ() + flat.z * 1.1);
-        if (!client.world.getBlockState(ahead).isAir()) {
-            flat = new Vec3d(-flat.z, 0, flat.x).multiply(phantomOrbitDirection).normalize();
+        // Проверяем несколько направлений перед собой. Это помогает обходить углы
+        // и стены вместо постоянного упора в один блок.
+        double[] turns = {0.0, 0.45, -0.45, 0.85, -0.85, 1.25, -1.25, Math.PI};
+        Vec3d flat = null;
+        double bestScore = -Double.MAX_VALUE;
+        for (double turn : turns) {
+            double cos = Math.cos(turn);
+            double sin = Math.sin(turn);
+            Vec3d candidate = new Vec3d(
+                    desired.x * cos - desired.z * sin, 0,
+                    desired.x * sin + desired.z * cos).normalize();
+            boolean clear = true;
+            for (double step : new double[]{0.55, 1.0}) {
+                Box futureBox = player.getBoundingBox().offset(candidate.x * step, 0, candidate.z * step);
+                if (!client.world.isSpaceEmpty(player, futureBox)) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear) {
+                double score = candidate.dotProduct(desired);
+                if (score > bestScore) {
+                    bestScore = score;
+                    flat = candidate;
+                }
+            }
+        }
+
+        if (flat == null) {
+            // Если прохода нет, пробуем перепрыгнуть низкое препятствие.
+            flat = desired;
+            if (player.isOnGround()) {
+                Vec3d velocity = player.getVelocity();
+                player.setVelocity(velocity.x, 0.38, velocity.z);
+            }
         }
 
         phantomLastDirection = flat;
