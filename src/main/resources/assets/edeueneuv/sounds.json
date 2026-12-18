@@ -1,6 +1,32 @@
 {
-  "point":    { "sounds": ["edeueneuv:point"] },
-  "rewind":   { "sounds": ["edeueneuv:rewind"] },
-  "rewind_a": { "sounds": ["edeueneuv:rewind_a"] },
-  "rewind_b": { "sounds": ["edeueneuv:rewind_b"] }
+  "point": {
+    "sounds": [
+      "edeueneuv:point"
+    ]
+  },
+  "rewind": {
+    "sounds": [
+      "edeueneuv:rewind"
+    ]
+  },
+  "rewind_a": {
+    "sounds": [
+      "edeueneuv:rewind_a"
+    ]
+  },
+  "rewind_b": {
+    "sounds": [
+      "edeueneuv:rewind_b"
+    ]
+  },
+  "on": {
+    "sounds": [
+      "edeueneuv:on"
+    ]
+  },
+  "off": {
+    "sounds": [
+      "edeueneuv:off"
+    ]
+  }
 }
