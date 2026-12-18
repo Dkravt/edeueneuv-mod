@@ -160,7 +160,18 @@ public final class Sandevistan {
 
     /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
     public static void addDodgeGhost(Vec3d at, float yaw) {
-        ownGhosts.addLast(new Ghost(at, yaw, 0f, 0, 0f, 0.6f, 1.8f, nextColor(), true, MinecraftClient.getInstance().player == null ? yaw : MinecraftClient.getInstance().player.headYaw));
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        if (player == null) {
+            ownGhosts.addLast(new Ghost(at, yaw, 0f, 0, 0f, 0.6f, 1.8f, nextColor(), true, yaw));
+        } else {
+            EntityPose pose = player.getPose();
+            int poseKind = pose == EntityPose.FALL_FLYING ? 3
+                    : (pose == EntityPose.SWIMMING ? 2 : (pose == EntityPose.CROUCHING ? 1 : 0));
+            ownGhosts.addLast(new Ghost(at, yaw, 0f, poseKind, player.getPitch(),
+                    0.6f, 1.8f, nextColor(), true, player.headYaw,
+                    player.limbAnimator.getPos(), Math.min(1f, player.limbAnimator.getSpeed()),
+                    player.age, player.getVelocity(), player.isSprinting()));
+        }
         while (ownGhosts.size() > Math.max(4, EdeConfig.sandGhosts)) ownGhosts.removeFirst();
     }
 
