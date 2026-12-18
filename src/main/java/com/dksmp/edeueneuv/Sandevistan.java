@@ -111,6 +111,9 @@ public final class Sandevistan {
     private static float heat = 0.0f;
     private static boolean overheated = false;
     private static int overheatLockTicks = 0;
+    private static KeyBinding cyberKey;
+    private static int cyberpsychosis = 0;
+    private static int cyberKeyCooldown = 0;
     private static boolean pressLatched = false;
     private static boolean blockUntilRelease = false;
     private static int holdTicks = 0;
@@ -129,6 +132,8 @@ public final class Sandevistan {
                 "key.edeueneuv.skill2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.edeueneuv"));
         dashKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.dash", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_T, "category.edeueneuv"));
+        cyberKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.edeueneuv.cyber_control", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.edeueneuv"));
     }
 
     /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
@@ -166,6 +171,8 @@ public final class Sandevistan {
         heat = 0.0f;
         overheated = false;
         overheatLockTicks = 0;
+        cyberpsychosis = 0;
+        cyberKeyCooldown = 0;
     }
 
     // ===================== НАЧАЛО ТИКА: кнопка и скорость =====================
@@ -178,6 +185,13 @@ public final class Sandevistan {
         }
 
         tickOverheat(client);
+        if (cyberKeyCooldown > 0) cyberKeyCooldown--;
+        while (cyberKey.wasPressed()) {
+            if (cyberKeyCooldown == 0) {
+                cyberpsychosis = Math.round(cyberpsychosis * 0.5f);
+                cyberKeyCooldown = 100;
+            }
+        }
         boolean allowed = client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying && !overheated;
         boolean pressed = key.isPressed() && allowed;
         while (key.wasPressed()) {
@@ -347,6 +361,7 @@ public final class Sandevistan {
                 if (blinkActive) endBlink(client);
                 overheated = true;
                 overheatLockTicks = 200;
+                cyberpsychosis = Math.min(100, cyberpsychosis + 34);
                 speed = 0.0;
             }
         } else if (!overheated) {
@@ -468,6 +483,11 @@ public final class Sandevistan {
     // ===================== ЭКРАН =====================
 
     public static void drawHud(DrawContext ctx, MinecraftClient client, int w, int h) {
+        if (cyberpsychosis > 0 || cyberKeyCooldown > 0) {
+            String cyberStatus = "CYBERPSYCHOSIS " + cyberpsychosis + "%";
+            if (cyberKeyCooldown > 0) cyberStatus += "  H " + (cyberKeyCooldown / 20.0f) + "s";
+            ctx.drawText(client.textRenderer, net.minecraft.text.Text.literal(cyberStatus), 8, 20, 0xA98BFF, true);
+        }
         if (active() || overheated || heat > 0.5f) {
             String heatStatus = overheated ? "OVERHEAT" : "HEAT " + Math.round(heat) + "%";
             int heatColor = overheated ? 0xFF5555 : heat >= 75.0f ? 0xFFB347 : 0x65FF9A;
