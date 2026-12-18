@@ -20,6 +20,7 @@ public class EdeConfigScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(camLabel(),b->{EdeConfig.realArrowCam=!EdeConfig.realArrowCam;b.setMessage(camLabel());}).dimensions(x,y+140,200,20).build());
         addDrawableChild(ButtonWidget.builder(dodgeLabel(),b->{EdeConfig.passiveDodge=!EdeConfig.passiveDodge;b.setMessage(dodgeLabel());}).dimensions(x,y+168,200,20).build());
         addDrawableChild(ButtonWidget.builder(modelLabel(),b->{EdeConfig.showSandevistanModel=!EdeConfig.showSandevistanModel;b.setMessage(modelLabel());}).dimensions(x,y+196,200,20).build());
+        addDrawableChild(new ConfigSlider(x,y+224,200,"HUD Сандевистана: слева направо",0,500,EdeConfig.sandevistanHudX,v->EdeConfig.sandevistanHudX=v));
         addDrawableChild(ButtonWidget.builder(Text.literal("Готово"),b->close()).dimensions(x,height-40,200,20).build());
     }
     private static Text camLabel(){return Text.literal("Камера от лица настоящей стрелы: "+(EdeConfig.realArrowCam?"ВКЛ":"ВЫКЛ"));}
