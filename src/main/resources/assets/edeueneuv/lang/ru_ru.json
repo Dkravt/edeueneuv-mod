@@ -9,5 +9,6 @@
   "hud.edeueneuv.dash": "РЫВОК: %s/2",
   "hud.edeueneuv.dash_recharge": "РЫВОК: %s/2 · %sс",
   "hud.edeueneuv.cyber": "КИБЕРПСИХОЗ: %s%%",
-  "hud.edeueneuv.cyber_cooldown": "КИБЕРПСИХОЗ: %s%% · H: %sс"
+  "hud.edeueneuv.cyber_cooldown": "КИБЕРПСИХОЗ: %s%% · H: %sс",
+  "hud.edeueneuv.cyber_reduced": "−50%"
 }
