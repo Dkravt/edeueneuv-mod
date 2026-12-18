@@ -3,5 +3,11 @@
   "key.edeueneuv.skill2": "Сандевистан (нажать: скорость, зажать: версия с блинком)",
   "category.edeueneuv": "EDEUENEUV",
   "key.edeueneuv.dash": "Рывок Сандевистана",
-  "key.edeueneuv.cyber_control": "Контроль киберпсихоза"
+  "key.edeueneuv.cyber_control": "Контроль киберпсихоза",
+  "hud.edeueneuv.overheat": "ПЕРЕГРЕВ",
+  "hud.edeueneuv.heat": "НАГРЕВ: %s%%",
+  "hud.edeueneuv.dash": "РЫВОК: %s/2",
+  "hud.edeueneuv.dash_recharge": "РЫВОК: %s/2 · %sс",
+  "hud.edeueneuv.cyber": "КИБЕРПСИХОЗ: %s%%",
+  "hud.edeueneuv.cyber_cooldown": "КИБЕРПСИХОЗ: %s%% · H: %sс"
 }
