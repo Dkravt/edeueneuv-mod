@@ -8,6 +8,11 @@ import net.minecraft.util.Identifier;
 /** Свои звуки мода (файлы лежат в assets/edeueneuv/sounds, описаны в sounds.json). */
 public final class EdeSounds {
 
+    /** Включение Сандевистана. */
+    public static final SoundEvent ON = SoundEvent.of(Identifier.of("edeueneuv", "on"));
+    /** Выключение Сандевистана. */
+    public static final SoundEvent OFF = SoundEvent.of(Identifier.of("edeueneuv", "off"));
+
     /** Поставил точку возврата (часы). */
     public static final SoundEvent POINT = SoundEvent.of(Identifier.of("edeueneuv", "point"));
     /** Возврат по пути (кнопка X), обычное использование: звук 4. */
