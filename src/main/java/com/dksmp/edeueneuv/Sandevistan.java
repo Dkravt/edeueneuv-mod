@@ -284,11 +284,13 @@ public final class Sandevistan {
             normalActive = false;
             activeTicks = 0;
             speed = 0.0;
+            EdeSounds.play(MinecraftClient.getInstance(), EdeSounds.OFF);
         } else {
             normalActive = true;
             activeTicks = 0;
             speed = 0.0;
             outlineTick = 0;
+            EdeSounds.play(MinecraftClient.getInstance(), EdeSounds.ON);
         }
     }
 
@@ -299,12 +301,15 @@ public final class Sandevistan {
         blinkTicks = 0;
         activeTicks = 0;
         queue.clear();
+        ownGhosts.clear();
         speed = 0.0;
         outlineTick = 0;
+        EdeSounds.play(client, EdeSounds.ON);
     }
 
     private static void endBlink(MinecraftClient client) {
         blinkActive = false;
+        EdeSounds.play(client, EdeSounds.OFF);
         activeTicks = 0;
         speed = 0.0;
         ClientPlayNetworkHandler handler = client.getNetworkHandler();
@@ -370,6 +375,7 @@ public final class Sandevistan {
             activeTicks++;
             int duration = blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS;
             if (activeTicks >= duration) {
+                if (normalActive) EdeSounds.play(client, EdeSounds.OFF);
                 normalActive = false;
                 if (blinkActive) endBlink(client);
                 activeTicks = 0;
@@ -405,7 +411,8 @@ public final class Sandevistan {
         Iterator<Ghost> it = ownGhosts.iterator();
         while (it.hasNext()) {
             Ghost g = it.next();
-            g.age++;
+            // Во время Blink копии застывают в мире и остаются видимыми до конца режима.
+            if (!blinkActive) g.age++;
             if (g.age > GHOST_LIFE) it.remove();
         }
         Iterator<Map.Entry<Integer, ArrayDeque<Ghost>>> eit = otherTrails.entrySet().iterator();
