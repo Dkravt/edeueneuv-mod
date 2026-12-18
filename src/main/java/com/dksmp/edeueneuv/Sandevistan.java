@@ -388,6 +388,7 @@ public final class Sandevistan {
         if (active()) {
             heat = Math.min(100.0f, heat + (blinkActive ? 0.10f : 0.075f));
             if (heat >= 100.0f) {
+                if (normalActive) EdeSounds.play(client, EdeSounds.OFF);
                 normalActive = false;
                 if (blinkActive) endBlink(client);
                 overheated = true;
