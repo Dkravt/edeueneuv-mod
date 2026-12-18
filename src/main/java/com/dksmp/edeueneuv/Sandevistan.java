@@ -41,10 +41,11 @@ public final class Sandevistan {
     public static final double BASE_SPEED = 5.0;
     /** За сколько секунд скорость доходит до максимума. */
     private static final double RAMP_SECONDS = 2.0;
-    /** Расстояние между соседними копиями в плотном шлейфе. */
-    private static final double GHOST_SPACING = 0.22;
-    /** В Blink оставляем редкие, но многочисленные статичные копии до конца 30-секундного режима. */
-    private static final double BLINK_GHOST_SPACING = 8.0;
+    /** Расстояние между центрами обычных копий: около 0,6 блока свободного места между моделями. */
+    private static final double GHOST_SPACING = 1.2;
+    /** Blink: интервал появления плавно сокращается с 3 секунд до максимума 1,3 секунды. */
+    private static final int BLINK_GHOST_START_INTERVAL = 60;
+    private static final int BLINK_GHOST_MIN_INTERVAL = 26;
     private static final int BLINK_GHOST_LIMIT = 140;
     /** Скорость возврата застывших копий к игроку, блоков за тик. */
     private static final double BLINK_GHOST_RETURN_SPEED = 1.5;
@@ -72,6 +73,11 @@ public final class Sandevistan {
         public final int pose;      // 0 = стоит или бежит, 1 = пригнулся, 2 = горизонтально
         public final float pitch;
         public final float headYaw;
+        public final float limbPos;
+        public final float limbSpeed;
+        public final int entityAge;
+        public final Vec3d velocity;
+        public final boolean sprinting;
         public final float width;
         public final float height;
         public final int color;     // индекс в COLORS, -1 = синий след окружающих
@@ -79,22 +85,30 @@ public final class Sandevistan {
         public int age = 0;
 
         Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height, int color) {
-            this(pos, yaw, swing, pose, pitch, width, height, color, false, yaw);
+            this(pos, yaw, swing, pose, pitch, width, height, color, false, yaw,
+                    0f, 0f, 0, Vec3d.ZERO, false);
         }
 
         Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height,
               int color, boolean dodgeGhost) {
-            this(pos, yaw, swing, pose, pitch, width, height, color, dodgeGhost, yaw);
+            this(pos, yaw, swing, pose, pitch, width, height, color, dodgeGhost, yaw,
+                    0f, 0f, 0, Vec3d.ZERO, false);
         }
 
         Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height,
-              int color, boolean dodgeGhost, float headYaw) {
+              int color, boolean dodgeGhost, float headYaw, float limbPos, float limbSpeed,
+              int entityAge, Vec3d velocity, boolean sprinting) {
             this.pos = pos;
             this.yaw = yaw;
             this.swing = swing;
             this.pose = pose;
             this.pitch = pitch;
             this.headYaw = headYaw;
+            this.limbPos = limbPos;
+            this.limbSpeed = limbSpeed;
+            this.entityAge = entityAge;
+            this.velocity = velocity;
+            this.sprinting = sprinting;
             this.width = width;
             this.height = height;
             this.color = color;
@@ -128,6 +142,7 @@ public final class Sandevistan {
     private static Vec3d lastPos = null;
     private static Vec3d lastGhostPos = null;
     private static boolean returningBlinkGhosts = false;
+    private static int blinkGhostTimer = 0;
     /** Сколько тиков прошло с включения (для обводки вокруг тебя), -1 = обводки нет. */
     private static int outlineTick = -1;
     private static float tint = 0f;
@@ -167,6 +182,7 @@ public final class Sandevistan {
         blockUntilRelease = false;
         lastGhostPos = null;
         returningBlinkGhosts = false;
+        blinkGhostTimer = 0;
         blinkTicks = 0;
         activeTicks = 0;
         speed = 0.0;
@@ -302,6 +318,7 @@ public final class Sandevistan {
         normalActive = false;
         blinkActive = true;
         returningBlinkGhosts = false;
+        blinkGhostTimer = 0;
         blinkTicks = 0;
         activeTicks = 0;
         queue.clear();
@@ -315,6 +332,7 @@ public final class Sandevistan {
     private static void endBlink(MinecraftClient client) {
         blinkActive = false;
         returningBlinkGhosts = !ownGhosts.isEmpty();
+        blinkGhostTimer = 0;
         EdeSounds.play(client, EdeSounds.OFF);
         activeTicks = 0;
         speed = 0.0;
@@ -423,7 +441,8 @@ public final class Sandevistan {
                 if (distance <= BLINK_GHOST_RETURN_SPEED) continue;
                 Vec3d next = g.pos.add(offset.multiply(BLINK_GHOST_RETURN_SPEED / distance));
                 moving.addLast(new Ghost(next, g.yaw, g.swing, g.pose, g.pitch,
-                        g.width, g.height, g.color, g.dodgeGhost, g.headYaw));
+                        g.width, g.height, g.color, g.dodgeGhost, g.headYaw,
+                        g.limbPos, g.limbSpeed, g.entityAge, g.velocity, g.sprinting));
             }
             ownGhosts.clear();
             ownGhosts.addAll(moving);
@@ -437,61 +456,64 @@ public final class Sandevistan {
                 if (g.age > GHOST_LIFE) it.remove();
             }
         }
-        // Плотный шлейф: если за один тик пройдено несколько шагов, вставляем все промежуточные копии.
-        // Это сохраняет равномерное расстояние даже на максимальной скорости.
+        // Снимок анимации делается в момент создания копии, а не во время её последующего рендера.
         if (!active()) {
             lastGhostPos = null;
-        } else if (moved3d > 0.05) {
-            if (lastGhostPos == null) {
-                lastGhostPos = prev == null ? pos : prev;
-            }
-            Vec3d segmentStart = lastGhostPos;
-            double segmentDistance = segmentStart.distanceTo(pos);
-
-            double spacing = blinkActive ? BLINK_GHOST_SPACING : GHOST_SPACING;
-            // Телепорты и большие скачки позиции не превращаем в длинную линию фантомов.
-            if (segmentDistance > Math.max(3.0, spacing * 1.5)) {
-                lastGhostPos = pos;
-            } else {
-                if (segmentDistance >= spacing) {
-                    int samples = Math.min(MAX_GHOSTS_PER_TICK,
-                            (int) Math.floor(segmentDistance / spacing));
-
+            blinkGhostTimer = 0;
+        } else if (blinkActive) {
+            blinkGhostTimer++;
+            if (moved3d > 0.05) {
+                double progress = Math.min(1.0, blinkTicks / (double) BLINK_MAX_TICKS);
+                int interval = (int) Math.round(BLINK_GHOST_START_INTERVAL
+                        - (BLINK_GHOST_START_INTERVAL - BLINK_GHOST_MIN_INTERVAL) * progress);
+                if (blinkGhostTimer >= interval) {
                     EntityPose pose = player.getPose();
-                    int poseKind = (pose == EntityPose.SWIMMING || pose == EntityPose.FALL_FLYING) ? 2
-                            : (pose == EntityPose.CROUCHING ? 1 : 0);
+                    int poseKind = pose == EntityPose.FALL_FLYING ? 3
+                            : (pose == EntityPose.SWIMMING ? 2 : (pose == EntityPose.CROUCHING ? 1 : 0));
                     float limbPos = player.limbAnimator.getPos();
                     float limbSpeed = Math.min(1f, player.limbAnimator.getSpeed());
                     float swing = (float) Math.toDegrees(Math.cos(limbPos * 0.6662f) * 1.4f * limbSpeed);
-
-                    float yaw;
-                    if (poseKind == 2) {
-                        yaw = player.getYaw();
-                    } else if (moved > 0.01 && prev != null) {
-                        yaw = (float) Math.toDegrees(Math.atan2(-(pos.x - prev.x), pos.z - prev.z));
-                    } else {
-                        yaw = player.bodyYaw;
-                    }
-
-                    for (int i = 1; i <= samples; i++) {
-                        double distanceAlong = Math.min(segmentDistance, i * spacing);
-                        Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
-                        ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
-                                0.6f, 1.8f, nextColor(), false, player.headYaw));
-                    }
-
-                    // Оставляем непройденный остаток сегмента, чтобы шаг не сбрасывался каждый тик.
-                    double consumedDistance = Math.min(segmentDistance, samples * spacing);
-                    lastGhostPos = segmentStart.lerp(pos, consumedDistance / segmentDistance);
-
-                    int ghostLimit = blinkActive ? BLINK_GHOST_LIMIT : Math.max(20, EdeConfig.sandTrailGhosts);
-                    while (ownGhosts.size() > ghostLimit) ownGhosts.removeFirst();
+                    ownGhosts.addLast(new Ghost(pos, player.bodyYaw, swing, poseKind, player.getPitch(),
+                            0.6f, 1.8f, nextColor(), false, player.headYaw,
+                            limbPos, limbSpeed, player.age, player.getVelocity(), player.isSprinting()));
+                    blinkGhostTimer = 0;
+                    while (ownGhosts.size() > BLINK_GHOST_LIMIT) ownGhosts.removeFirst();
                 }
             }
-        }
+        } else if (moved3d > 0.05) {
+            if (lastGhostPos == null) lastGhostPos = prev == null ? pos : prev;
+            Vec3d segmentStart = lastGhostPos;
+            double segmentDistance = segmentStart.distanceTo(pos);
+            // Телепорты и большие скачки позиции не превращаем в длинную линию фантомов.
+            if (segmentDistance > Math.max(3.0, GHOST_SPACING * 1.5)) {
+                lastGhostPos = pos;
+            } else if (segmentDistance >= GHOST_SPACING) {
+                int samples = Math.min(MAX_GHOSTS_PER_TICK,
+                        (int) Math.floor(segmentDistance / GHOST_SPACING));
+                EntityPose pose = player.getPose();
+                int poseKind = pose == EntityPose.FALL_FLYING ? 3
+                        : (pose == EntityPose.SWIMMING ? 2 : (pose == EntityPose.CROUCHING ? 1 : 0));
+                float limbPos = player.limbAnimator.getPos();
+                float limbSpeed = Math.min(1f, player.limbAnimator.getSpeed());
+                float swing = (float) Math.toDegrees(Math.cos(limbPos * 0.6662f) * 1.4f * limbSpeed);
+                float yaw = (poseKind == 2 || poseKind == 3) ? player.getYaw()
+                        : (moved > 0.01 && prev != null
+                        ? (float) Math.toDegrees(Math.atan2(-(pos.x - prev.x), pos.z - prev.z))
+                        : player.bodyYaw);
 
-        // У всех остальных вокруг остаются синие следы (в обеих версиях)
-        if (active() && tickCounter % 2 == 0) {
+                for (int i = 1; i <= samples; i++) {
+                    double distanceAlong = Math.min(segmentDistance, i * GHOST_SPACING);
+                    Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
+                    ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
+                            0.6f, 1.8f, nextColor(), false, player.headYaw,
+                            limbPos, limbSpeed, player.age, player.getVelocity(), player.isSprinting()));
+                }
+
+                double consumedDistance = Math.min(segmentDistance, samples * GHOST_SPACING);
+                lastGhostPos = segmentStart.lerp(pos, consumedDistance / segmentDistance);
+                int ghostLimit = Math.max(20, EdeConfig.sandTrailGhosts);
+                while (ownGhosts.size() > ghostLimit) ownGhosts.removeFirst();
+            }
         }
 
         // Зелёный оттенок мира (одинаковый в обеих версиях) и анимация
