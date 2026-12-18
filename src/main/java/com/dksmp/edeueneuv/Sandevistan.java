@@ -574,6 +574,7 @@ public final class Sandevistan {
         if (active()) {
             float pulse = 0.16f + 0.08f * (float) Math.sin(tickCounter * 0.22f);
             Hud.edgeStrips(ctx, w, h, 0x24FF83, pulse);
+            Hud.chromaticEdge(ctx, w, h, pulse);
         }
         if (outlineTick >= 0) {
             float t = outlineTick / (float) OUTLINE_TICKS;
