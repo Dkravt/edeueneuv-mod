@@ -8,7 +8,9 @@
   "hud.edeueneuv.heat": "HEAT: %s%%",
   "hud.edeueneuv.dash": "DASH: %s/2",
   "hud.edeueneuv.dash_recharge": "DASH: %s/2 · %ss",
-  "hud.edeueneuv.cyber": "CYBERPSYCHOSIS: %s%%",
-  "hud.edeueneuv.cyber_cooldown": "CYBERPSYCHOSIS: %s%% · H: %ss",
-  "hud.edeueneuv.cyber_reduced": "−50%"
+  "hud.edeueneuv.cyber": "CYBERPSYCHOSIS: %s/3",
+  "hud.edeueneuv.cyber_cooldown": "CYBERPSYCHOSIS: %s/3 · H: %ss",
+  "hud.edeueneuv.cyber_reduced": "−50%",
+  "hud.edeueneuv.sandevistan_ready": "SANDEVISTAN // READY",
+  "hud.edeueneuv.sandevistan_timer": "SANDEVISTAN // %ss"
 }
