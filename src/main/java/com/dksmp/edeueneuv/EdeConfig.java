@@ -16,12 +16,14 @@ public final class EdeConfig {
     public static boolean passiveDodge = true;
     public static boolean realArrowCam = true;
     public static boolean showSandevistanModel = true;
+    public static int sandevistanHudX = 8;
     public static int rewindUses = 0;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static class Data {
         int eyeSpeed = 20, eyeSeconds = 8, sandMaxSpeed = 30, sandGhosts = 12, sandTrailGhosts = 28;
         boolean realArrowCam = true, passiveDodge = true, showSandevistanModel = true;
+        int sandevistanHudX = 8;
         int rewindUses = 0;
     }
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("edeueneuv.json"); }
@@ -35,6 +37,7 @@ public final class EdeConfig {
                 sandMaxSpeed=clamp(d.sandMaxSpeed,5,30); sandGhosts=clamp(d.sandGhosts,4,20);
                 sandTrailGhosts=clamp(d.sandTrailGhosts,20,36); realArrowCam=d.realArrowCam;
                 passiveDodge=d.passiveDodge; showSandevistanModel=d.showSandevistanModel;
+                sandevistanHudX=clamp(d.sandevistanHudX,0,500);
                 rewindUses=Math.max(0,d.rewindUses);
             }
         } catch (Exception ignored) { }
@@ -42,7 +45,8 @@ public final class EdeConfig {
     public static void save() {
         Data d=new Data(); d.eyeSpeed=eyeSpeed; d.eyeSeconds=eyeSeconds; d.sandMaxSpeed=sandMaxSpeed;
         d.sandGhosts=sandGhosts; d.sandTrailGhosts=sandTrailGhosts; d.realArrowCam=realArrowCam;
-        d.passiveDodge=passiveDodge; d.showSandevistanModel=showSandevistanModel; d.rewindUses=rewindUses;
+        d.passiveDodge=passiveDodge; d.showSandevistanModel=showSandevistanModel;
+        d.sandevistanHudX=sandevistanHudX; d.rewindUses=rewindUses;
         try { Files.writeString(path(),GSON.toJson(d)); } catch(IOException ignored) { }
     }
     private static int clamp(int v,int min,int max){ return Math.max(min,Math.min(max,v)); }
