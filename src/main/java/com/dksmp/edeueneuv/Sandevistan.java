@@ -39,6 +39,8 @@ public final class Sandevistan {
     private static final int HOLD_TICKS = 10;
     /** Страховка: блинк сам отпускается через 30 секунд (чтобы очередь пакетов не росла бесконечно). */
     private static final int BLINK_MAX_TICKS = 600;
+    /** Обычный режим автоматически выключается через 60 секунд. */
+    private static final int NORMAL_MAX_TICKS = 1200;
     /** Стартовая скорость разгона, блоков в секунду. */
     public static final double BASE_SPEED = 5.0;
     /** За сколько секунд скорость доходит до максимума. */
@@ -119,6 +121,7 @@ public final class Sandevistan {
     private static boolean blockUntilRelease = false;
     private static int holdTicks = 0;
     private static int blinkTicks = 0;
+    private static int activeTicks = 0;
     private static double speed = 0.0;
     private static Vec3d lastPos = null;
     private static Vec3d lastGhostPos = null;
@@ -162,6 +165,7 @@ public final class Sandevistan {
         blockUntilRelease = false;
         lastGhostPos = null;
         blinkTicks = 0;
+        activeTicks = 0;
         speed = 0.0;
         lastPos = null;
         outlineTick = -1;
@@ -278,9 +282,11 @@ public final class Sandevistan {
         if (overheated) return;
         if (normalActive) {
             normalActive = false;
+            activeTicks = 0;
             speed = 0.0;
         } else {
             normalActive = true;
+            activeTicks = 0;
             speed = 0.0;
             outlineTick = 0;
         }
@@ -291,6 +297,7 @@ public final class Sandevistan {
         normalActive = false;
         blinkActive = true;
         blinkTicks = 0;
+        activeTicks = 0;
         queue.clear();
         speed = 0.0;
         outlineTick = 0;
@@ -298,6 +305,7 @@ public final class Sandevistan {
 
     private static void endBlink(MinecraftClient client) {
         blinkActive = false;
+        activeTicks = 0;
         speed = 0.0;
         ClientPlayNetworkHandler handler = client.getNetworkHandler();
         if (handler != null) {
@@ -356,6 +364,19 @@ public final class Sandevistan {
         double moved3d = prev == null ? 0.0 : pos.distanceTo(prev);
         double moved = prev == null ? 0.0 : Math.hypot(pos.x - prev.x, pos.z - prev.z);
         lastPos = pos;
+
+        // Автоматическое завершение: обычный режим — 60 секунд, блинк — 30 секунд.
+        if (active()) {
+            activeTicks++;
+            int duration = blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS;
+            if (activeTicks >= duration) {
+                normalActive = false;
+                if (blinkActive) endBlink(client);
+                activeTicks = 0;
+                cyberpsychosis = Math.min(100, cyberpsychosis + 34);
+                speed = 0.0;
+            }
+        }
 
         // Нагрев: активный режим нагревает имплант, выключенный — охлаждает.
         if (active()) {
@@ -487,31 +508,37 @@ public final class Sandevistan {
     // ===================== ЭКРАН =====================
 
     public static void drawHud(DrawContext ctx, MinecraftClient client, int w, int h) {
+        int remainingTicks = active()
+                ? Math.max(0, (blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS) - activeTicks) : 0;
+        net.minecraft.text.Text statusText = active()
+                ? net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_timer", (remainingTicks + 19) / 20)
+                : net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_ready");
+        ctx.drawText(client.textRenderer, statusText, 8, 8, 0x65FF9A, true);
         if (active() || overheated || heat > 0.5f) {
             int heatColor = overheated ? 0xFF5555 : heat >= 75.0f ? 0xFFB347 : 0x65FF9A;
             net.minecraft.text.Text heatText = overheated
                     ? net.minecraft.text.Text.translatable("hud.edeueneuv.overheat")
                     : net.minecraft.text.Text.translatable("hud.edeueneuv.heat", Math.round(heat));
-            ctx.drawText(client.textRenderer, heatText, 8, 8, heatColor, true);
+            ctx.drawText(client.textRenderer, heatText, 8, 20, heatColor, true);
         }
         if (active()) {
             net.minecraft.text.Text dashText = dashCharges < 2
                     ? net.minecraft.text.Text.translatable("hud.edeueneuv.dash_recharge",
                             dashCharges, String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, 30 - dashRechargeTicks) / 20.0f))
                     : net.minecraft.text.Text.translatable("hud.edeueneuv.dash", dashCharges);
-            ctx.drawText(client.textRenderer, dashText, 8, 20, 0x65FF9A, true);
+            ctx.drawText(client.textRenderer, dashText, 8, 32, 0x65FF9A, true);
         }
         if (cyberpsychosis > 0 || cyberKeyCooldown > 0) {
             net.minecraft.text.Text cyberText = cyberKeyCooldown > 0
-                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_cooldown", cyberpsychosis,
+                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_cooldown", Math.min(3, (cyberpsychosis + 33) / 34),
                             String.format(java.util.Locale.ROOT, "%.1f", cyberKeyCooldown / 20.0f))
-                    : net.minecraft.text.Text.translatable("hud.edeueneuv.cyber", cyberpsychosis);
+                    : net.minecraft.text.Text.translatable("hud.edeueneuv.cyber", Math.min(3, (cyberpsychosis + 33) / 34));
             int cyberColor = cyberPulseTicks > 0 ? 0xFFFFFF : 0xA98BFF;
-            ctx.drawText(client.textRenderer, cyberText, 8, 32, cyberColor, true);
+            ctx.drawText(client.textRenderer, cyberText, 8, 44, cyberColor, true);
             if (cyberPulseTicks > 0) {
                 ctx.drawText(client.textRenderer,
                         net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
-                        8 + client.textRenderer.getWidth(cyberText) + 8, 32, 0xB8FFD0, true);
+                        8 + client.textRenderer.getWidth(cyberText) + 8, 44, 0xB8FFD0, true);
             }
         }
         if (tint > 0.02f) {
