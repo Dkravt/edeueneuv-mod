@@ -46,7 +46,6 @@ public final class SandRenderer {
         int life = Sandevistan.GHOST_LIFE;
 
         RenderLayer layer = RenderLayer.getEntityTranslucent(WHITE);
-        VertexConsumer b = consumers.getBuffer(layer);
 
         // Мои афтеримиджи: непрерывный градиент от зелёного у игрока к красному в хвосте.
         // Старые копии плавно исчезают, а пониженная альфа не даёт слоям стать непрозрачной массой.
@@ -91,6 +90,11 @@ public final class SandRenderer {
             }
             if (!g.dodgeGhost) trailIndex++;
         }
+
+        // PlayerEntityRenderer переключает внутренние буферы Immediate между RenderLayer.
+        // Поэтому буфер для геометрических следов нужно получать только после рендера фантомов:
+        // ранее полученный VertexConsumer уже может ссылаться на завершённый builder (Not building!).
+        VertexConsumer b = consumers.getBuffer(layer);
 
         // Синие следы всех остальных вокруг
         for (ArrayDeque<Sandevistan.Ghost> trail : Sandevistan.otherTrails.values()) {
