@@ -36,6 +36,8 @@ public final class GhostPlayerRenderer {
         int oldAge = player.age;
         Vec3d oldVelocity = player.getVelocity();
         boolean oldSprinting = player.isSprinting();
+        boolean oldSneaking = player.isSneaking();
+        boolean oldOnGround = player.isOnGround();
 
         try {
             // Одинаковые previous/current значения не дают Minecraft интерполировать копию
@@ -59,6 +61,8 @@ public final class GhostPlayerRenderer {
             player.age = ghost.entityAge;
             player.setVelocity(ghost.velocity);
             player.setSprinting(ghost.sprinting);
+            player.setSneaking(ghost.sneaking);
+            player.setOnGround(ghost.onGround);
 
             VertexConsumerProvider tinted = layer -> new TintingConsumer(
                     consumers.getBuffer(layer), red, green, blue, opacity);
@@ -85,6 +89,8 @@ public final class GhostPlayerRenderer {
             player.age = oldAge;
             player.setVelocity(oldVelocity);
             player.setSprinting(oldSprinting);
+            player.setSneaking(oldSneaking);
+            player.setOnGround(oldOnGround);
         }
     }
 
