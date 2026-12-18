@@ -629,8 +629,8 @@ public final class Sandevistan {
 
     private static void startVoluntaryPhantom(MinecraftClient client, ClientPlayerEntity player) {
         if (phantomActive || cyberpsychosis < 34) return;
-        int bars = Math.min(3, cyberpsychosis / 34);
-        cyberpsychosis = Math.max(0, cyberpsychosis - bars * 34);
+        int bars = cyberpsychosis >= 100 ? 3 : Math.min(2, cyberpsychosis / 34);
+        cyberpsychosis = Math.max(0, cyberpsychosis - Math.min(100, bars * 34));
         phantomActive = true;
         phantomVoluntary = true;
         phantomFleeing = false;
