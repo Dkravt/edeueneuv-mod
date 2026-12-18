@@ -155,6 +155,14 @@ public final class SandRenderer {
         matrices.push();
         matrices.translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+        // При плавании корпус игрока лежит горизонтально: поворачиваем имплант
+        // вокруг центра торса, чтобы он оставался на спине, а не торчал вертикально.
+        if (player.getPose() == net.minecraft.entity.EntityPose.SWIMMING
+                || player.getPose() == net.minecraft.entity.EntityPose.FALL_FLYING) {
+            matrices.translate(0.0, 0.92, 0.0);
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f + player.getPitch()));
+            matrices.translate(0.0, -0.92, 0.0);
+        }
         Matrix4f m = matrices.peek().getPositionMatrix();
 
         float pulse = 0.75f + 0.25f * (float) Math.sin(System.nanoTime() / 1.5e8);
