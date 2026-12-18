@@ -86,8 +86,8 @@ public final class SandRenderer {
                     blue = c[2];
                     opacity = 0.46f * fade;
                 }
-                Models.drawPoseGhost(b, matrices, cam, g.pos, g.yaw, g.swing, g.pose, g.pitch,
-                        red, green, blue, alpha(opacity));
+                GhostPlayerRenderer.render(client, playerForGhost(client), matrices, consumers, cam, g,
+                        red, green, blue, opacity, context.tickDelta().getTickDelta(true));
             }
             if (!g.dodgeGhost) trailIndex++;
         }
@@ -109,7 +109,12 @@ public final class SandRenderer {
 
         if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw(layer);
+            immediate.draw();
         }
+    }
+
+    private static ClientPlayerEntity playerForGhost(MinecraftClient client) {
+        return client.player;
     }
 
     /** Плавная палитра шлейфа: зелёный → голубой → синий → фиолетовый → розовый → красный. */
