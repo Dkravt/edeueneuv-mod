@@ -624,11 +624,9 @@ public final class Sandevistan {
 
         // Возврат к нулю имеет приоритет: не вмешиваемся в уже начавшийся возврат.
         if (ClientState.rewinding) {
-            if (phantomTicksRemaining <= 0) {
-                phantomActive = false;
-                phantomFleeing = false;
-                stopPhantom(player);
-            }
+            // Если таймер истёк во время возврата, ждём его завершения,
+            // чтобы не потерять сохранённое управление игрока.
+            if (phantomTicksRemaining < 0) phantomTicksRemaining = 0;
             return;
         }
 
