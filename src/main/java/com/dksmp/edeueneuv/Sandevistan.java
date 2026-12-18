@@ -508,44 +508,64 @@ public final class Sandevistan {
     // ===================== ЭКРАН =====================
 
     public static void drawHud(DrawContext ctx, MinecraftClient client, int w, int h) {
+        int panelWidth = 210;
+        int panelHeight = 62;
+        int x = Math.max(0, Math.min(EdeConfig.sandevistanHudX, Math.max(0, w - panelWidth)));
+        int y = 8;
+
         int remainingTicks = active()
                 ? Math.max(0, (blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS) - activeTicks) : 0;
+        int duration = blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS;
+        int timePercent = active() ? Math.max(0, Math.min(100, remainingTicks * 100 / duration)) : 100;
         net.minecraft.text.Text statusText = active()
                 ? net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_timer", (remainingTicks + 19) / 20)
                 : net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_ready");
-        ctx.drawText(client.textRenderer, statusText, 8, 8, 0x65FF9A, true);
+        net.minecraft.text.Text cyberText = net.minecraft.text.Text.translatable(
+                "hud.edeueneuv.cyber", Math.min(3, (cyberpsychosis + 33) / 34));
+
+        // Панель без текстуры: только полупрозрачная заливка, тонкая рамка и две шкалы.
+        ctx.fill(x, y, x + panelWidth, y + panelHeight, 0x99071112);
+        ctx.fill(x, y, x + panelWidth, y + 1, 0xFF42E8B0);
+        ctx.fill(x, y + panelHeight - 1, x + panelWidth, y + panelHeight, 0xFF42E8B0);
+        ctx.fill(x, y, x + 1, y + panelHeight, 0xFF42E8B0);
+        ctx.fill(x + panelWidth - 1, y, x + panelWidth, y + panelHeight, 0xFF42E8B0);
+
+        ctx.drawText(client.textRenderer, statusText, x + 8, y + 6, overheated ? 0xFFFF5555 : 0xFF65FF9A, true);
+        int barX = x + 8, barWidth = panelWidth - 16;
+        ctx.fill(barX, y + 19, barX + barWidth, y + 29, 0xFF14231D);
+        ctx.fill(barX, y + 19, barX + barWidth * timePercent / 100, y + 29, overheated ? 0xFFFF5555 : 0xFF20D66B);
+        ctx.fill(barX, y + 19, barX + barWidth, y + 20, 0xFF77FFB0);
+
+        ctx.drawText(client.textRenderer, cyberText, x + 8, y + 34,
+                cyberPulseTicks > 0 ? 0xFFFFFFFF : 0xFFFF6677, true);
+        ctx.fill(barX, y + 47, barX + barWidth, y + 57, 0xFF251216);
+        int cyberPercent = Math.max(0, Math.min(100, cyberpsychosis));
+        ctx.fill(barX, y + 47, barX + barWidth * cyberPercent / 100, y + 57, 0xFFB9273E);
+        ctx.fill(barX, y + 47, barX + barWidth, y + 48, 0xFFFF7C8B);
+
+        if (cyberPulseTicks > 0) {
+            ctx.drawText(client.textRenderer,
+                    net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
+                    x + panelWidth - client.textRenderer.getWidth(net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced")) - 8,
+                    y + 34, 0xFFB8FFD0, true);
+        }
+        if (active() && dashCharges < 2) {
+            net.minecraft.text.Text dashText = net.minecraft.text.Text.translatable("hud.edeueneuv.dash_recharge",
+                    dashCharges, String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, 30 - dashRechargeTicks) / 20.0f));
+            ctx.drawText(client.textRenderer, dashText, x + panelWidth + 8, y + 6, 0xFF65FF9A, true);
+        }
         if (active() || overheated || heat > 0.5f) {
-            int heatColor = overheated ? 0xFF5555 : heat >= 75.0f ? 0xFFB347 : 0x65FF9A;
             net.minecraft.text.Text heatText = overheated
                     ? net.minecraft.text.Text.translatable("hud.edeueneuv.overheat")
                     : net.minecraft.text.Text.translatable("hud.edeueneuv.heat", Math.round(heat));
-            ctx.drawText(client.textRenderer, heatText, 8, 20, heatColor, true);
+            ctx.drawText(client.textRenderer, heatText, x + panelWidth + 8, y + 20,
+                    overheated ? 0xFFFF5555 : 0xFF65FF9A, true);
         }
-        if (active()) {
-            net.minecraft.text.Text dashText = dashCharges < 2
-                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.dash_recharge",
-                            dashCharges, String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, 30 - dashRechargeTicks) / 20.0f))
-                    : net.minecraft.text.Text.translatable("hud.edeueneuv.dash", dashCharges);
-            ctx.drawText(client.textRenderer, dashText, 8, 32, 0x65FF9A, true);
-        }
-        if (cyberpsychosis > 0 || cyberKeyCooldown > 0) {
-            net.minecraft.text.Text cyberText = cyberKeyCooldown > 0
-                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_cooldown", Math.min(3, (cyberpsychosis + 33) / 34),
-                            String.format(java.util.Locale.ROOT, "%.1f", cyberKeyCooldown / 20.0f))
-                    : net.minecraft.text.Text.translatable("hud.edeueneuv.cyber", Math.min(3, (cyberpsychosis + 33) / 34));
-            int cyberColor = cyberPulseTicks > 0 ? 0xFFFFFF : 0xA98BFF;
-            ctx.drawText(client.textRenderer, cyberText, 8, 44, cyberColor, true);
-            if (cyberPulseTicks > 0) {
-                ctx.drawText(client.textRenderer,
-                        net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
-                        8 + client.textRenderer.getWidth(cyberText) + 8, 44, 0xB8FFD0, true);
-            }
-        }
+
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
             ctx.fill(0, 0, w, h, (a << 24) | TINT_RGB);
         }
-
         if (outlineTick >= 0) {
             float t = outlineTick / (float) OUTLINE_TICKS;
             Hud.edgeStrips(ctx, w, h, outlineColor(), 1f - t * 0.7f);
