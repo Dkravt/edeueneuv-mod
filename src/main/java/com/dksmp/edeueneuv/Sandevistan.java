@@ -96,6 +96,12 @@ public final class Sandevistan {
         }
 
         Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height,
+              int color, boolean dodgeGhost, float headYaw) {
+            this(pos, yaw, swing, pose, pitch, width, height, color, dodgeGhost, headYaw,
+                    0f, 0f, 0, Vec3d.ZERO, false);
+        }
+
+        Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height,
               int color, boolean dodgeGhost, float headYaw, float limbPos, float limbSpeed,
               int entityAge, Vec3d velocity, boolean sprinting) {
             this.pos = pos;
