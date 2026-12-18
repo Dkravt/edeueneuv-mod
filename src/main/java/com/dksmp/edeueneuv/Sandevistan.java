@@ -80,6 +80,7 @@ public final class Sandevistan {
         public final float swing;
         public final int pose;      // 0 = стоит или бежит, 1 = пригнулся, 2 = горизонтально
         public final float pitch;
+        public final float headYaw;
         public final float width;
         public final float height;
         public final int color;     // индекс в COLORS, -1 = синий след окружающих
@@ -87,16 +88,22 @@ public final class Sandevistan {
         public int age = 0;
 
         Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height, int color) {
-            this(pos, yaw, swing, pose, pitch, width, height, color, false);
+            this(pos, yaw, swing, pose, pitch, width, height, color, false, yaw);
         }
 
         Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height,
               int color, boolean dodgeGhost) {
+            this(pos, yaw, swing, pose, pitch, width, height, color, dodgeGhost, yaw);
+        }
+
+        Ghost(Vec3d pos, float yaw, float swing, int pose, float pitch, float width, float height,
+              int color, boolean dodgeGhost, float headYaw) {
             this.pos = pos;
             this.yaw = yaw;
             this.swing = swing;
             this.pose = pose;
             this.pitch = pitch;
+            this.headYaw = headYaw;
             this.width = width;
             this.height = height;
             this.color = color;
@@ -148,7 +155,7 @@ public final class Sandevistan {
 
     /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
     public static void addDodgeGhost(Vec3d at, float yaw) {
-        ownGhosts.addLast(new Ghost(at, yaw, 0f, 0, 0f, 0.6f, 1.8f, nextColor(), true));
+        ownGhosts.addLast(new Ghost(at, yaw, 0f, 0, 0f, 0.6f, 1.8f, nextColor(), true, MinecraftClient.getInstance().player == null ? yaw : MinecraftClient.getInstance().player.headYaw));
         while (ownGhosts.size() > Math.max(4, EdeConfig.sandGhosts)) ownGhosts.removeFirst();
     }
 
@@ -427,7 +434,7 @@ public final class Sandevistan {
                 if (distance <= BLINK_GHOST_RETURN_SPEED) continue;
                 Vec3d next = g.pos.add(offset.multiply(BLINK_GHOST_RETURN_SPEED / distance));
                 moving.addLast(new Ghost(next, g.yaw, g.swing, g.pose, g.pitch,
-                        g.width, g.height, g.color, g.dodgeGhost));
+                        g.width, g.height, g.color, g.dodgeGhost, g.headYaw));
             }
             ownGhosts.clear();
             ownGhosts.addAll(moving);
@@ -488,7 +495,7 @@ public final class Sandevistan {
                         double distanceAlong = Math.min(segmentDistance, i * spacing);
                         Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
                         ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
-                                0.6f, 1.8f, nextColor()));
+                                0.6f, 1.8f, nextColor(), false, player.headYaw));
                     }
 
                     // Оставляем непройденный остаток сегмента, чтобы шаг не сбрасывался каждый тик.
