@@ -3,5 +3,11 @@
   "key.edeueneuv.skill2": "Sandevistan (tap: speed, hold: blink version)",
   "category.edeueneuv": "EDEUENEUV",
   "key.edeueneuv.dash": "Sandevistan Dash",
-  "key.edeueneuv.cyber_control": "Cyberpsychosis Control"
+  "key.edeueneuv.cyber_control": "Cyberpsychosis Control",
+  "hud.edeueneuv.overheat": "OVERHEAT",
+  "hud.edeueneuv.heat": "HEAT: %s%%",
+  "hud.edeueneuv.dash": "DASH: %s/2",
+  "hud.edeueneuv.dash_recharge": "DASH: %s/2 · %ss",
+  "hud.edeueneuv.cyber": "CYBERPSYCHOSIS: %s%%",
+  "hud.edeueneuv.cyber_cooldown": "CYBERPSYCHOSIS: %s%% · H: %ss"
 }
