@@ -87,7 +87,7 @@ public final class SandRenderer {
                     opacity = 0.46f * fade;
                 }
                 GhostPlayerRenderer.render(client, playerForGhost(client), matrices, consumers, cam, g,
-                        red, green, blue, opacity, context.tickDelta().getTickDelta(true));
+                        red, green, blue, opacity, client.getRenderTickCounter().getTickDelta(false));
             }
             if (!g.dodgeGhost) trailIndex++;
         }
