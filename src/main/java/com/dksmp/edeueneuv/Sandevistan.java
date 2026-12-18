@@ -483,20 +483,26 @@ public final class Sandevistan {
     // ===================== ЭКРАН =====================
 
     public static void drawHud(DrawContext ctx, MinecraftClient client, int w, int h) {
-        if (cyberpsychosis > 0 || cyberKeyCooldown > 0) {
-            String cyberStatus = "CYBERPSYCHOSIS " + cyberpsychosis + "%";
-            if (cyberKeyCooldown > 0) cyberStatus += "  H " + (cyberKeyCooldown / 20.0f) + "s";
-            ctx.drawText(client.textRenderer, net.minecraft.text.Text.literal(cyberStatus), 8, 20, 0xA98BFF, true);
-        }
         if (active() || overheated || heat > 0.5f) {
-            String heatStatus = overheated ? "OVERHEAT" : "HEAT " + Math.round(heat) + "%";
             int heatColor = overheated ? 0xFF5555 : heat >= 75.0f ? 0xFFB347 : 0x65FF9A;
-            ctx.drawText(client.textRenderer, net.minecraft.text.Text.literal(heatStatus), 8, 8, heatColor, true);
+            net.minecraft.text.Text heatText = overheated
+                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.overheat")
+                    : net.minecraft.text.Text.translatable("hud.edeueneuv.heat", Math.round(heat));
+            ctx.drawText(client.textRenderer, heatText, 8, 8, heatColor, true);
         }
         if (active()) {
-            String dashStatus = "DASH " + dashCharges + "/2";
-            if (dashCharges < 2) dashStatus += "  " + Math.max(0, 30 - dashRechargeTicks) / 20.0f + "s";
-            ctx.drawText(client.textRenderer, net.minecraft.text.Text.literal(dashStatus), 8, 8, 0x65FF9A, true);
+            net.minecraft.text.Text dashText = dashCharges < 2
+                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.dash_recharge",
+                            dashCharges, String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, 30 - dashRechargeTicks) / 20.0f))
+                    : net.minecraft.text.Text.translatable("hud.edeueneuv.dash", dashCharges);
+            ctx.drawText(client.textRenderer, dashText, 8, 20, 0x65FF9A, true);
+        }
+        if (cyberpsychosis > 0 || cyberKeyCooldown > 0) {
+            net.minecraft.text.Text cyberText = cyberKeyCooldown > 0
+                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_cooldown", cyberpsychosis,
+                            String.format(java.util.Locale.ROOT, "%.1f", cyberKeyCooldown / 20.0f))
+                    : net.minecraft.text.Text.translatable("hud.edeueneuv.cyber", cyberpsychosis);
+            ctx.drawText(client.textRenderer, cyberText, 8, 32, 0xA98BFF, true);
         }
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
