@@ -187,7 +187,7 @@ public final class Sandevistan {
             ownGhosts.addLast(new Ghost(at, yaw, 0f, poseKind, player.getPitch(),
                     0.6f, 1.8f, nextColor(), true, player.headYaw,
                     player.limbAnimator.getPos(), Math.min(1f, player.limbAnimator.getSpeed()),
-                    player.age, player.getVelocity(), player.isSprinting(), player.isSneaking(), player.isOnGround()));
+                    player.age, player.getVelocity(), player.isSprinting(), poseKind == 1, player.isOnGround()));
         }
         while (ownGhosts.size() > Math.max(4, EdeConfig.sandGhosts)) ownGhosts.removeFirst();
     }
@@ -503,7 +503,7 @@ public final class Sandevistan {
                     float swing = (float) Math.toDegrees(Math.cos(limbPos * 0.6662f) * 1.4f * limbSpeed);
                     ownGhosts.addLast(new Ghost(pos, player.bodyYaw, swing, poseKind, player.getPitch(),
                             0.6f, 1.8f, nextColor(), false, player.headYaw,
-                            limbPos, limbSpeed, player.age, player.getVelocity(), player.isSprinting(), player.isSneaking(), player.isOnGround()));
+                            limbPos, limbSpeed, player.age, player.getVelocity(), player.isSprinting(), poseKind == 1, player.isOnGround()));
                     blinkGhostTimer = 0;
                     while (ownGhosts.size() > BLINK_GHOST_LIMIT) ownGhosts.removeFirst();
                 }
@@ -534,7 +534,7 @@ public final class Sandevistan {
                     Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
                     ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
                             0.6f, 1.8f, nextColor(), false, player.headYaw,
-                            limbPos, limbSpeed, player.age, player.getVelocity(), player.isSprinting(), player.isSneaking(), player.isOnGround()));
+                            limbPos, limbSpeed, player.age, player.getVelocity(), player.isSprinting(), poseKind == 1, player.isOnGround()));
                 }
 
                 double consumedDistance = Math.min(segmentDistance, samples * GHOST_SPACING);
