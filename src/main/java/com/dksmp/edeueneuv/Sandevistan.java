@@ -47,6 +47,9 @@ public final class Sandevistan {
     private static final double RAMP_SECONDS = 2.0;
     /** Расстояние между соседними копиями в плотном шлейфе. */
     private static final double GHOST_SPACING = 0.22;
+    /** В Blink оставляем редкие, но многочисленные статичные копии до конца 30-секундного режима. */
+    private static final double BLINK_GHOST_SPACING = 8.0;
+    private static final int BLINK_GHOST_LIMIT = 140;
     /** Ограничивает число интерполированных копий за один тик при резких скачках позиции. */
     private static final int MAX_GHOSTS_PER_TICK = 12;
     /** Сколько тиков живёт мой афтеримидж. */
@@ -302,6 +305,7 @@ public final class Sandevistan {
         activeTicks = 0;
         queue.clear();
         ownGhosts.clear();
+        lastGhostPos = null;
         speed = 0.0;
         outlineTick = 0;
         EdeSounds.play(client, EdeSounds.ON);
@@ -437,9 +441,17 @@ public final class Sandevistan {
             // Телепорты и большие скачки позиции не превращаем в длинную линию фантомов.
             if (segmentDistance > 3.0) {
                 lastGhostPos = pos;
-            } else if (segmentDistance >= GHOST_SPACING) {
+            } else {
+                double spacing = blinkActive ? BLINK_GHOST_SPACING : GHOST_SPACING;
+                if (segmentDistance < spacing) {
+                    // Ждём, пока игрок пройдёт расстояние для следующей копии.
+                    continueGhostTrail:
+                    {
+                        // Метка оставлена пустой намеренно: lastGhostPos сохраняет остаток пути.
+                    }
+                } else {
                 int samples = Math.min(MAX_GHOSTS_PER_TICK,
-                        (int) Math.floor(segmentDistance / GHOST_SPACING));
+                        (int) Math.floor(segmentDistance / spacing));
 
                 EntityPose pose = player.getPose();
                 int poseKind = (pose == EntityPose.SWIMMING || pose == EntityPose.FALL_FLYING) ? 2
@@ -458,17 +470,19 @@ public final class Sandevistan {
                 }
 
                 for (int i = 1; i <= samples; i++) {
-                    double distanceAlong = Math.min(segmentDistance, i * GHOST_SPACING);
+                    double distanceAlong = Math.min(segmentDistance, i * spacing);
                     Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
                     ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
                             0.6f, 1.8f, nextColor()));
                 }
 
                 // Оставляем непройденный остаток сегмента, чтобы шаг не сбрасывался каждый тик.
-                double consumedDistance = Math.min(segmentDistance, samples * GHOST_SPACING);
+                double consumedDistance = Math.min(segmentDistance, samples * spacing);
                 lastGhostPos = segmentStart.lerp(pos, consumedDistance / segmentDistance);
 
-                while (ownGhosts.size() > Math.max(20, EdeConfig.sandTrailGhosts)) ownGhosts.removeFirst();
+                int ghostLimit = blinkActive ? BLINK_GHOST_LIMIT : Math.max(20, EdeConfig.sandTrailGhosts);
+                while (ownGhosts.size() > ghostLimit) ownGhosts.removeFirst();
+                }
             }
         }
 
