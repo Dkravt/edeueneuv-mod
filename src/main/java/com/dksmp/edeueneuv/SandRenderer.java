@@ -127,27 +127,6 @@ public final class SandRenderer {
         return (red << 16) | (green << 8) | blue;
     }
 
-    private static int alpha(float a) {
-        return (int) (Math.max(0f, Math.min(1f, a)) * 255f);
-    }
-
-    /** Афтеримидж чужого моба/игрока: людей рисуем как человека, остальных как коробку. */
-    private static void drawOther(VertexConsumer b, MatrixStack matrices, Vec3d cam, Sandevistan.Ghost g, int alpha) {
-        int[] c = Sandevistan.OTHER_COLOR;
-        if (g.height / g.width >= 2.0f) {
-            Models.drawPoseGhost(b, matrices, cam, g.pos, g.yaw, g.swing, 0, 0f, g.height / 1.8f,
-                    c[0], c[1], c[2], alpha);
-        } else {
-            matrices.push();
-            matrices.translate(g.pos.x - cam.x, g.pos.y - cam.y, g.pos.z - cam.z);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-g.yaw));
-            Matrix4f m = matrices.peek().getPositionMatrix();
-            float hw = g.width / 2f;
-            Models.box(b, m, -hw, 0f, -hw, hw, g.height, hw, c[0], c[1], c[2], alpha, false);
-            matrices.pop();
-        }
-    }
-
     /**
      * Позвоночник-имплант: тонкие сегменты прижаты к спине вдоль позвоночника (от шеи до пояса),
      * на двух из них зелёные огоньки, как на картинке.
