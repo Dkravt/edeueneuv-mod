@@ -443,45 +443,39 @@ public final class Sandevistan {
                 lastGhostPos = pos;
             } else {
                 double spacing = blinkActive ? BLINK_GHOST_SPACING : GHOST_SPACING;
-                if (segmentDistance < spacing) {
-                    // Ждём, пока игрок пройдёт расстояние для следующей копии.
-                    continueGhostTrail:
-                    {
-                        // Метка оставлена пустой намеренно: lastGhostPos сохраняет остаток пути.
+                if (segmentDistance >= spacing) {
+                    int samples = Math.min(MAX_GHOSTS_PER_TICK,
+                            (int) Math.floor(segmentDistance / spacing));
+
+                    EntityPose pose = player.getPose();
+                    int poseKind = (pose == EntityPose.SWIMMING || pose == EntityPose.FALL_FLYING) ? 2
+                            : (pose == EntityPose.CROUCHING ? 1 : 0);
+                    float limbPos = player.limbAnimator.getPos();
+                    float limbSpeed = Math.min(1f, player.limbAnimator.getSpeed());
+                    float swing = (float) Math.toDegrees(Math.cos(limbPos * 0.6662f) * 1.4f * limbSpeed);
+
+                    float yaw;
+                    if (poseKind == 2) {
+                        yaw = player.getYaw();
+                    } else if (moved > 0.01 && prev != null) {
+                        yaw = (float) Math.toDegrees(Math.atan2(-(pos.x - prev.x), pos.z - prev.z));
+                    } else {
+                        yaw = player.bodyYaw;
                     }
-                } else {
-                int samples = Math.min(MAX_GHOSTS_PER_TICK,
-                        (int) Math.floor(segmentDistance / spacing));
 
-                EntityPose pose = player.getPose();
-                int poseKind = (pose == EntityPose.SWIMMING || pose == EntityPose.FALL_FLYING) ? 2
-                        : (pose == EntityPose.CROUCHING ? 1 : 0);
-                float limbPos = player.limbAnimator.getPos();
-                float limbSpeed = Math.min(1f, player.limbAnimator.getSpeed());
-                float swing = (float) Math.toDegrees(Math.cos(limbPos * 0.6662f) * 1.4f * limbSpeed);
+                    for (int i = 1; i <= samples; i++) {
+                        double distanceAlong = Math.min(segmentDistance, i * spacing);
+                        Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
+                        ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
+                                0.6f, 1.8f, nextColor()));
+                    }
 
-                float yaw;
-                if (poseKind == 2) {
-                    yaw = player.getYaw();
-                } else if (moved > 0.01 && prev != null) {
-                    yaw = (float) Math.toDegrees(Math.atan2(-(pos.x - prev.x), pos.z - prev.z));
-                } else {
-                    yaw = player.bodyYaw;
-                }
+                    // Оставляем непройденный остаток сегмента, чтобы шаг не сбрасывался каждый тик.
+                    double consumedDistance = Math.min(segmentDistance, samples * spacing);
+                    lastGhostPos = segmentStart.lerp(pos, consumedDistance / segmentDistance);
 
-                for (int i = 1; i <= samples; i++) {
-                    double distanceAlong = Math.min(segmentDistance, i * spacing);
-                    Vec3d samplePos = segmentStart.lerp(pos, distanceAlong / segmentDistance);
-                    ownGhosts.addLast(new Ghost(samplePos, yaw, swing, poseKind, player.getPitch(),
-                            0.6f, 1.8f, nextColor()));
-                }
-
-                // Оставляем непройденный остаток сегмента, чтобы шаг не сбрасывался каждый тик.
-                double consumedDistance = Math.min(segmentDistance, samples * spacing);
-                lastGhostPos = segmentStart.lerp(pos, consumedDistance / segmentDistance);
-
-                int ghostLimit = blinkActive ? BLINK_GHOST_LIMIT : Math.max(20, EdeConfig.sandTrailGhosts);
-                while (ownGhosts.size() > ghostLimit) ownGhosts.removeFirst();
+                    int ghostLimit = blinkActive ? BLINK_GHOST_LIMIT : Math.max(20, EdeConfig.sandTrailGhosts);
+                    while (ownGhosts.size() > ghostLimit) ownGhosts.removeFirst();
                 }
             }
         }
