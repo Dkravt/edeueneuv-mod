@@ -511,7 +511,8 @@ public final class Sandevistan {
         int panelWidth = 210;
         int panelHeight = 62;
         int x = Math.max(0, Math.min(EdeConfig.sandevistanHudX, Math.max(0, w - panelWidth)));
-        int y = 8;
+        // Новая панель располагается снизу слева, не перекрывая хотбар.
+        int y = Math.max(8, h - panelHeight - 8);
 
         int remainingTicks = active()
                 ? Math.max(0, (blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS) - activeTicks) : 0;
@@ -549,19 +550,6 @@ public final class Sandevistan {
                     x + panelWidth - client.textRenderer.getWidth(net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced")) - 8,
                     y + 34, 0xFFB8FFD0, true);
         }
-        if (active() && dashCharges < 2) {
-            net.minecraft.text.Text dashText = net.minecraft.text.Text.translatable("hud.edeueneuv.dash_recharge",
-                    dashCharges, String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, 30 - dashRechargeTicks) / 20.0f));
-            ctx.drawText(client.textRenderer, dashText, x + panelWidth + 8, y + 6, 0xFF65FF9A, true);
-        }
-        if (active() || overheated || heat > 0.5f) {
-            net.minecraft.text.Text heatText = overheated
-                    ? net.minecraft.text.Text.translatable("hud.edeueneuv.overheat")
-                    : net.minecraft.text.Text.translatable("hud.edeueneuv.heat", Math.round(heat));
-            ctx.drawText(client.textRenderer, heatText, x + panelWidth + 8, y + 20,
-                    overheated ? 0xFFFF5555 : 0xFF65FF9A, true);
-        }
-
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
             ctx.fill(0, 0, w, h, (a << 24) | TINT_RGB);
