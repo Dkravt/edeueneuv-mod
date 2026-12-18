@@ -114,6 +114,7 @@ public final class Sandevistan {
     private static KeyBinding cyberKey;
     private static int cyberpsychosis = 0;
     private static int cyberKeyCooldown = 0;
+    private static int cyberPulseTicks = 0;
     private static boolean pressLatched = false;
     private static boolean blockUntilRelease = false;
     private static int holdTicks = 0;
@@ -173,6 +174,7 @@ public final class Sandevistan {
         overheatLockTicks = 0;
         cyberpsychosis = 0;
         cyberKeyCooldown = 0;
+        cyberPulseTicks = 0;
     }
 
     // ===================== НАЧАЛО ТИКА: кнопка и скорость =====================
@@ -186,10 +188,12 @@ public final class Sandevistan {
 
         tickOverheat(client);
         if (cyberKeyCooldown > 0) cyberKeyCooldown--;
+        if (cyberPulseTicks > 0) cyberPulseTicks--;
         while (cyberKey.wasPressed()) {
-            if (client.currentScreen == null && cyberKeyCooldown == 0) {
-                cyberpsychosis = Math.round(cyberpsychosis * 0.5f);
+            if (client.currentScreen == null && cyberKeyCooldown == 0 && cyberpsychosis > 0) {
+                cyberpsychosis = cyberpsychosis / 2;
                 cyberKeyCooldown = 100;
+                cyberPulseTicks = 12;
             }
         }
         boolean allowed = client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying && !overheated;
@@ -502,7 +506,13 @@ public final class Sandevistan {
                     ? net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_cooldown", cyberpsychosis,
                             String.format(java.util.Locale.ROOT, "%.1f", cyberKeyCooldown / 20.0f))
                     : net.minecraft.text.Text.translatable("hud.edeueneuv.cyber", cyberpsychosis);
-            ctx.drawText(client.textRenderer, cyberText, 8, 32, 0xA98BFF, true);
+            int cyberColor = cyberPulseTicks > 0 ? 0xFFFFFF : 0xA98BFF;
+            ctx.drawText(client.textRenderer, cyberText, 8, 32, cyberColor, true);
+            if (cyberPulseTicks > 0) {
+                ctx.drawText(client.textRenderer,
+                        net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
+                        8 + client.textRenderer.getWidth(cyberText) + 8, 32, 0xB8FFD0, true);
+            }
         }
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
