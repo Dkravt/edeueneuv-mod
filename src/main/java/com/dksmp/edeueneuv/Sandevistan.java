@@ -187,7 +187,7 @@ public final class Sandevistan {
         tickOverheat(client);
         if (cyberKeyCooldown > 0) cyberKeyCooldown--;
         while (cyberKey.wasPressed()) {
-            if (cyberKeyCooldown == 0) {
+            if (client.currentScreen == null && cyberKeyCooldown == 0) {
                 cyberpsychosis = Math.round(cyberpsychosis * 0.5f);
                 cyberKeyCooldown = 100;
             }
