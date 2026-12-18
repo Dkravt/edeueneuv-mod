@@ -50,6 +50,8 @@ public final class Sandevistan {
     /** В Blink оставляем редкие, но многочисленные статичные копии до конца 30-секундного режима. */
     private static final double BLINK_GHOST_SPACING = 8.0;
     private static final int BLINK_GHOST_LIMIT = 140;
+    /** Скорость возврата застывших копий к игроку, блоков за тик. */
+    private static final double BLINK_GHOST_RETURN_SPEED = 1.5;
     /** Ограничивает число интерполированных копий за один тик при резких скачках позиции. */
     private static final int MAX_GHOSTS_PER_TICK = 12;
     /** Сколько тиков живёт мой афтеримидж. */
@@ -128,6 +130,7 @@ public final class Sandevistan {
     private static double speed = 0.0;
     private static Vec3d lastPos = null;
     private static Vec3d lastGhostPos = null;
+    private static boolean returningBlinkGhosts = false;
     /** Сколько тиков прошло с включения (для обводки вокруг тебя), -1 = обводки нет. */
     private static int outlineTick = -1;
     private static float tint = 0f;
@@ -167,6 +170,7 @@ public final class Sandevistan {
         pressLatched = false;
         blockUntilRelease = false;
         lastGhostPos = null;
+        returningBlinkGhosts = false;
         blinkTicks = 0;
         activeTicks = 0;
         speed = 0.0;
@@ -301,6 +305,7 @@ public final class Sandevistan {
         if (overheated) return;
         normalActive = false;
         blinkActive = true;
+        returningBlinkGhosts = false;
         blinkTicks = 0;
         activeTicks = 0;
         queue.clear();
@@ -313,6 +318,7 @@ public final class Sandevistan {
 
     private static void endBlink(MinecraftClient client) {
         blinkActive = false;
+        returningBlinkGhosts = !ownGhosts.isEmpty();
         EdeSounds.play(client, EdeSounds.OFF);
         activeTicks = 0;
         speed = 0.0;
@@ -412,13 +418,28 @@ public final class Sandevistan {
             }
         }
 
-        // Состарим старые афтеримиджи
-        Iterator<Ghost> it = ownGhosts.iterator();
-        while (it.hasNext()) {
-            Ghost g = it.next();
-            // Во время Blink копии застывают в мире и остаются видимыми до конца режима.
-            if (!blinkActive) g.age++;
-            if (g.age > GHOST_LIFE) it.remove();
+        // После Blink все застывшие копии быстро стягиваются к игроку с любой дистанции.
+        if (returningBlinkGhosts) {
+            ArrayDeque<Ghost> moving = new ArrayDeque<>();
+            for (Ghost g : ownGhosts) {
+                Vec3d offset = pos.subtract(g.pos);
+                double distance = offset.length();
+                if (distance <= BLINK_GHOST_RETURN_SPEED) continue;
+                Vec3d next = g.pos.add(offset.multiply(BLINK_GHOST_RETURN_SPEED / distance));
+                moving.addLast(new Ghost(next, g.yaw, g.swing, g.pose, g.pitch,
+                        g.width, g.height, g.color, g.dodgeGhost));
+            }
+            ownGhosts.clear();
+            ownGhosts.addAll(moving);
+            if (ownGhosts.isEmpty()) returningBlinkGhosts = false;
+        } else {
+            // Обычные копии постепенно исчезают; во время Blink они стоят неподвижно.
+            Iterator<Ghost> it = ownGhosts.iterator();
+            while (it.hasNext()) {
+                Ghost g = it.next();
+                if (!blinkActive) g.age++;
+                if (g.age > GHOST_LIFE) it.remove();
+            }
         }
         Iterator<Map.Entry<Integer, ArrayDeque<Ghost>>> eit = otherTrails.entrySet().iterator();
         while (eit.hasNext()) {
