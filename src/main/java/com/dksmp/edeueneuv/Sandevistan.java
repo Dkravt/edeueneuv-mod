@@ -435,6 +435,11 @@ public final class Sandevistan {
     // ===================== ЭКРАН =====================
 
     public static void drawHud(DrawContext ctx, MinecraftClient client, int w, int h) {
+        if (active()) {
+            String dashStatus = "DASH " + dashCharges + "/2";
+            if (dashCharges < 2) dashStatus += "  " + Math.max(0, 30 - dashRechargeTicks) / 20.0f + "s";
+            ctx.drawText(client.textRenderer, net.minecraft.text.Text.literal(dashStatus), 8, 8, 0x65FF9A, true);
+        }
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
             ctx.fill(0, 0, w, h, (a << 24) | TINT_RGB);
