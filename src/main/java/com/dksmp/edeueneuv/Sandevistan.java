@@ -7,20 +7,15 @@ import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Скилл 2: Сандевистан (клиентский, ничего не тратит).
@@ -30,7 +25,7 @@ import java.util.Map;
  *    версия включилась и работает сама. Нажать C ещё раз: выключить, и ты переносишься, куда добежал.
  *  - Эффекты у обеих версий одинаковые: за тобой остаются афтеримиджи, цвета идут по градиенту
  *    зелёный → голубой → синий → фиолетовый → розовый → красный и повторяют твои движения.
- *    У всех остальных вокруг остаются синие следы. Мир чуть зеленеет.
+ *    Мир чуть зеленеет.
  *  - Имплант-позвоночник на спине.
  */
 public final class Sandevistan {
@@ -56,8 +51,6 @@ public final class Sandevistan {
     private static final int MAX_GHOSTS_PER_TICK = 12;
     /** Сколько тиков живёт мой афтеримидж. */
     public static final int GHOST_LIFE = 32;
-    /** Сколько тиков живут синие следы окружающих. */
-    public static final int OTHER_LIFE = 16;
     /** Сколько тиков (секунда) светится обводка вокруг тебя при включении. */
     private static final int OUTLINE_TICKS = 20;
     private static final int TINT_RGB = 0x1FA84A;
@@ -70,9 +63,6 @@ public final class Sandevistan {
             {70, 220, 95},
             {60, 130, 240}
     };
-    /** Цвет следов окружающих: синий. */
-    public static final int[] OTHER_COLOR = {60, 150, 255};
-
     /** Афтеримидж: где стоял, куда смотрел, в какой позе и каким цветом рисовать. */
     public static final class Ghost {
         public final Vec3d pos;
@@ -115,7 +105,6 @@ public final class Sandevistan {
     public static boolean blinkActive = false;
     public static final List<Packet<?>> queue = new ArrayList<>();
     public static final ArrayDeque<Ghost> ownGhosts = new ArrayDeque<>();
-    public static final Map<Integer, ArrayDeque<Ghost>> otherTrails = new HashMap<>();
 
     private static KeyBinding key;
     private static KeyBinding dashKey;
@@ -172,7 +161,6 @@ public final class Sandevistan {
         blinkActive = false;
         queue.clear();
         ownGhosts.clear();
-        otherTrails.clear();
         holdTicks = 0;
         pressLatched = false;
         blockUntilRelease = false;
@@ -448,13 +436,6 @@ public final class Sandevistan {
                 if (g.age > GHOST_LIFE) it.remove();
             }
         }
-        Iterator<Map.Entry<Integer, ArrayDeque<Ghost>>> eit = otherTrails.entrySet().iterator();
-        while (eit.hasNext()) {
-            ArrayDeque<Ghost> trail = eit.next().getValue();
-            trail.removeIf(g -> ++g.age > OTHER_LIFE);
-            if (trail.isEmpty()) eit.remove();
-        }
-
         // Плотный шлейф: если за один тик пройдено несколько шагов, вставляем все промежуточные копии.
         // Это сохраняет равномерное расстояние даже на максимальной скорости.
         if (!active()) {
@@ -510,7 +491,6 @@ public final class Sandevistan {
 
         // У всех остальных вокруг остаются синие следы (в обеих версиях)
         if (active() && tickCounter % 2 == 0) {
-            recordOthers(client, player);
         }
 
         // Зелёный оттенок мира (одинаковый в обеих версиях) и анимация
@@ -528,24 +508,6 @@ public final class Sandevistan {
         heat = Math.max(0.0f, heat - 0.45f);
         if (overheatLockTicks <= 0 && heat <= 35.0f) {
             overheated = false;
-        }
-    }
-
-    private static void recordOthers(MinecraftClient client, ClientPlayerEntity player) {
-        int recorded = 0;
-        for (Entity e : client.world.getEntities()) {
-            if (e == player || !(e instanceof LivingEntity living) || e instanceof ArmorStandEntity) continue;
-            if (living.squaredDistanceTo(player) > 40.0 * 40.0) continue;
-            if (recorded >= 12) break;
-
-            ArrayDeque<Ghost> trail = otherTrails.computeIfAbsent(e.getId(), k -> new ArrayDeque<>());
-            Ghost last = trail.peekLast();
-            Vec3d p = living.getPos();
-            if (last != null && last.pos.squaredDistanceTo(p) < 0.64) continue;
-            float swing = (float) Math.sin((trail.size() * 2f + tickCounter) * 0.9f) * 38f;
-            trail.addLast(new Ghost(p, living.bodyYaw, swing, 0, 0f, living.getWidth(), living.getHeight(), -1));
-            while (trail.size() > 5) trail.removeFirst();
-            recorded++;
         }
     }
 
