@@ -54,7 +54,7 @@ public final class GhostPlayerRenderer {
                 case 3 -> EntityPose.FALL_FLYING;
                 default -> EntityPose.STANDING;
             });
-            player.limbAnimator.setPos(ghost.limbPos);
+            player.limbAnimator.updateLimbs(ghost.limbSpeed, ghost.limbPos);
             player.limbAnimator.setSpeed(ghost.limbSpeed);
             player.age = ghost.entityAge;
             player.setVelocity(ghost.velocity);
@@ -80,7 +80,7 @@ public final class GhostPlayerRenderer {
             player.headYaw = oldHeadYaw;
             player.prevHeadYaw = oldPrevHeadYaw;
             player.setPose(oldPose);
-            player.limbAnimator.setPos(oldLimbPos);
+            player.limbAnimator.updateLimbs(oldLimbSpeed, oldLimbPos);
             player.limbAnimator.setSpeed(oldLimbSpeed);
             player.age = oldAge;
             player.setVelocity(oldVelocity);
