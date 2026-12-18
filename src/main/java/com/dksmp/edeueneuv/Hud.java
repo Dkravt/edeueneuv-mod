@@ -21,5 +21,18 @@ public final class Hud {
         }
     }
 
+    /** Лёгкая RGB-кайма по краям: имитация цветового расхождения без тяжёлого полноэкранного шейдера. */
+    public static void chromaticEdge(DrawContext ctx, int w, int h, float strength) {
+        if (strength <= 0f) return;
+        int a = (int) (Math.min(1f, strength) * 72f);
+        int cyan = (a << 24) | 0x28DFFF;
+        int magenta = (a << 24) | 0xFF3B8D;
+        int thickness = Math.max(1, Math.min(3, w / 500));
+        ctx.fill(0, 0, thickness, h, cyan);
+        ctx.fill(w - thickness, 0, w, h, magenta);
+        ctx.fill(0, 0, w, thickness, magenta);
+        ctx.fill(0, h - thickness, w, h, cyan);
+    }
+
     private Hud() {}
 }
