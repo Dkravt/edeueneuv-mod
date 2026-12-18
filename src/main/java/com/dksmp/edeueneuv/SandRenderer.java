@@ -34,7 +34,7 @@ public final class SandRenderer {
     }
 
     private static void render(WorldRenderContext context) {
-        boolean back = Sandevistan.active();
+        boolean back = Sandevistan.active() && EdeConfig.showSandevistanModel;
         if (Sandevistan.ownGhosts.isEmpty() && Sandevistan.otherTrails.isEmpty() && !back) return;
 
         VertexConsumerProvider consumers = context.consumers();
@@ -158,15 +158,19 @@ public final class SandRenderer {
         Matrix4f m = matrices.peek().getPositionMatrix();
 
         float pulse = 0.75f + 0.25f * (float) Math.sin(System.nanoTime() / 1.5e8);
-        // спина модели игрока находится на z = -0.117, сегменты наполовину врезаны в неё: сидят плотно
-        for (int i = 0; i < 6; i++) {
-            float yTop = 1.38f - i * 0.098f;
-            float yBot = yTop - 0.080f;
-            Models.box(b, m, -0.050f, yBot, -0.150f, 0.050f, yTop, -0.108f, 36, 66, 62, 255, false);
-            if (i == 1 || i == 4) {
-                // зелёный огонёк на сегменте
-                Models.box(b, m, -0.026f, yBot + 0.022f, -0.158f, 0.026f, yTop - 0.022f, -0.140f,
-                        (int) (120 * pulse), (int) (255 * pulse), (int) (110 * pulse), 255, true);
+        // Объёмный модуль по центру спины: передние грани выступают, задняя сторона закрыта тёмным корпусом.
+        // Координаты привязаны к телу игрока, поэтому конструкция следует за поворотом корпуса.
+        Models.box(b, m, -0.066f, 0.76f, -0.145f, 0.066f, 1.43f, -0.112f, 12, 18, 18, 255, false);
+        for (int i = 0; i < 7; i++) {
+            float yTop = 1.40f - i * 0.092f;
+            float yBot = yTop - 0.072f;
+            // отдельные металлические пластины и боковые выступы
+            Models.box(b, m, -0.052f, yBot, -0.166f, 0.052f, yTop, -0.112f, 42, 54, 53, 255, false);
+            Models.box(b, m, -0.074f, yBot + 0.012f, -0.145f, -0.050f, yTop - 0.012f, -0.116f, 24, 34, 33, 255, false);
+            Models.box(b, m, 0.050f, yBot + 0.012f, -0.145f, 0.074f, yTop - 0.012f, -0.116f, 24, 34, 33, 255, false);
+            if (i == 1 || i == 3 || i == 5) {
+                Models.box(b, m, -0.030f, yBot + 0.020f, -0.173f, 0.030f, yTop - 0.020f, -0.163f,
+                        (int)(100 * pulse), (int)(255 * pulse), (int)(105 * pulse), 255, true);
             }
         }
         matrices.pop();
