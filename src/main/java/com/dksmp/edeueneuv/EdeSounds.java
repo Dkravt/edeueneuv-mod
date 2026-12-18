@@ -3,15 +3,16 @@ package com.dksmp.edeueneuv;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 
 /** Свои звуки мода (файлы лежат в assets/edeueneuv/sounds, описаны в sounds.json). */
 public final class EdeSounds {
 
     /** Включение Сандевистана. */
-    public static final SoundEvent ON = SoundEvent.of(Identifier.of("edeueneuv", "on"));
+    public static final SoundEvent ON = SoundEvents.BLOCK_BEACON_ACTIVATE;
     /** Выключение Сандевистана. */
-    public static final SoundEvent OFF = SoundEvent.of(Identifier.of("edeueneuv", "off"));
+    public static final SoundEvent OFF = SoundEvents.BLOCK_BEACON_DEACTIVATE;
 
     /** Поставил точку возврата (часы). */
     public static final SoundEvent POINT = SoundEvent.of(Identifier.of("edeueneuv", "point"));
