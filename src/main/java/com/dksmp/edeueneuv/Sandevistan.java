@@ -108,6 +108,9 @@ public final class Sandevistan {
     private static int dashCharges = 2;
     private static int dashRechargeTicks = 0;
     private static boolean airDashUsed = false;
+    private static float heat = 0.0f;
+    private static boolean overheated = false;
+    private static int overheatLockTicks = 0;
     private static boolean pressLatched = false;
     private static boolean blockUntilRelease = false;
     private static int holdTicks = 0;
@@ -160,6 +163,9 @@ public final class Sandevistan {
         dashCharges = 2;
         dashRechargeTicks = 0;
         airDashUsed = false;
+        heat = 0.0f;
+        overheated = false;
+        overheatLockTicks = 0;
     }
 
     // ===================== НАЧАЛО ТИКА: кнопка и скорость =====================
@@ -171,7 +177,8 @@ public final class Sandevistan {
             return;
         }
 
-        boolean allowed = client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying;
+        tickOverheat(client);
+        boolean allowed = client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying && !overheated;
         boolean pressed = key.isPressed() && allowed;
         while (key.wasPressed()) {
             // нажатия считаем сами (нажать / зажать), поэтому тут просто съедаем
@@ -241,6 +248,7 @@ public final class Sandevistan {
         }
 
         addDodgeGhost(player.getPos(), player.bodyYaw);
+        heat = Math.min(100.0f, heat + 7.0f);
         Vec3d current = player.getVelocity();
         player.setVelocity(dx * 1.25, current.y, dz * 1.25);
         dashCharges--;
@@ -249,6 +257,7 @@ public final class Sandevistan {
     }
 
     private static void toggleNormal() {
+        if (overheated) return;
         if (normalActive) {
             normalActive = false;
             speed = 0.0;
@@ -260,6 +269,7 @@ public final class Sandevistan {
     }
 
     private static void startBlink(MinecraftClient client) {
+        if (overheated) return;
         normalActive = false;
         blinkActive = true;
         blinkTicks = 0;
@@ -328,6 +338,20 @@ public final class Sandevistan {
         double moved3d = prev == null ? 0.0 : pos.distanceTo(prev);
         double moved = prev == null ? 0.0 : Math.hypot(pos.x - prev.x, pos.z - prev.z);
         lastPos = pos;
+
+        // Нагрев: активный режим нагревает имплант, выключенный — охлаждает.
+        if (active()) {
+            heat = Math.min(100.0f, heat + (blinkActive ? 0.10f : 0.075f));
+            if (heat >= 100.0f) {
+                normalActive = false;
+                if (blinkActive) endBlink(client);
+                overheated = true;
+                overheatLockTicks = 200;
+                speed = 0.0;
+            }
+        } else if (!overheated) {
+            heat = Math.max(0.0f, heat - 0.30f);
+        }
 
         // Блинк сам отпускается через 30 секунд
         if (blinkActive) {
@@ -414,6 +438,15 @@ public final class Sandevistan {
         }
     }
 
+    private static void tickOverheat(MinecraftClient client) {
+        if (!overheated) return;
+        if (overheatLockTicks > 0) overheatLockTicks--;
+        heat = Math.max(0.0f, heat - 0.45f);
+        if (overheatLockTicks <= 0 && heat <= 35.0f) {
+            overheated = false;
+        }
+    }
+
     private static void recordOthers(MinecraftClient client, ClientPlayerEntity player) {
         int recorded = 0;
         for (Entity e : client.world.getEntities()) {
@@ -435,6 +468,11 @@ public final class Sandevistan {
     // ===================== ЭКРАН =====================
 
     public static void drawHud(DrawContext ctx, MinecraftClient client, int w, int h) {
+        if (active() || overheated || heat > 0.5f) {
+            String heatStatus = overheated ? "OVERHEAT" : "HEAT " + Math.round(heat) + "%";
+            int heatColor = overheated ? 0xFF5555 : heat >= 75.0f ? 0xFFB347 : 0x65FF9A;
+            ctx.drawText(client.textRenderer, net.minecraft.text.Text.literal(heatStatus), 8, 8, heatColor, true);
+        }
         if (active()) {
             String dashStatus = "DASH " + dashCharges + "/2";
             if (dashCharges < 2) dashStatus += "  " + Math.max(0, 30 - dashRechargeTicks) / 20.0f + "s";
