@@ -561,6 +561,11 @@ public final class Sandevistan {
             int a = (int) (tint * 0.24f * 255f);
             ctx.fill(0, 0, w, h, (a << 24) | TINT_RGB);
         }
+        // Мягкое пульсирующее зелёное свечение по краям экрана при активном Сандевистане.
+        if (active()) {
+            float pulse = 0.16f + 0.08f * (float) Math.sin(tickCounter * 0.22f);
+            Hud.edgeStrips(ctx, w, h, 0x24FF83, pulse);
+        }
         if (outlineTick >= 0) {
             float t = outlineTick / (float) OUTLINE_TICKS;
             Hud.edgeStrips(ctx, w, h, outlineColor(), 1f - t * 0.7f);
