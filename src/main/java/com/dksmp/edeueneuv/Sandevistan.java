@@ -104,6 +104,10 @@ public final class Sandevistan {
     public static final Map<Integer, ArrayDeque<Ghost>> otherTrails = new HashMap<>();
 
     private static KeyBinding key;
+    private static KeyBinding dashKey;
+    private static int dashCharges = 2;
+    private static int dashRechargeTicks = 0;
+    private static boolean airDashUsed = false;
     private static boolean pressLatched = false;
     private static boolean blockUntilRelease = false;
     private static int holdTicks = 0;
@@ -120,6 +124,8 @@ public final class Sandevistan {
     public static void registerKey() {
         key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.edeueneuv"));
+        dashKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.edeueneuv.dash", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_T, "category.edeueneuv"));
     }
 
     /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
@@ -151,6 +157,9 @@ public final class Sandevistan {
         lastPos = null;
         outlineTick = -1;
         tint = 0f;
+        dashCharges = 2;
+        dashRechargeTicks = 0;
+        airDashUsed = false;
     }
 
     // ===================== НАЧАЛО ТИКА: кнопка и скорость =====================
@@ -193,9 +202,50 @@ public final class Sandevistan {
             holdTicks = 0;
         }
 
+        if (player.isOnGround()) airDashUsed = false;
+        if (dashCharges < 2) {
+            if (++dashRechargeTicks >= 30) {
+                dashCharges++;
+                dashRechargeTicks = 0;
+            }
+        } else {
+            dashRechargeTicks = 0;
+        }
+        while (dashKey.wasPressed()) {
+            if (allowed && active()) performDash(player);
+        }
+
         if (active()) {
             drive(player);
         }
+    }
+
+    private static void performDash(ClientPlayerEntity player) {
+        if (dashCharges <= 0 || player.isFallFlying() || player.hasVehicle()
+                || player.isTouchingWater() || player.isInLava() || player.isSneaking()) return;
+        boolean airborne = !player.isOnGround();
+        if (airborne && airDashUsed) return;
+
+        float forward = player.input.movementForward;
+        float sideways = player.input.movementSideways;
+        double yaw = Math.toRadians(player.getYaw());
+        double dx = sideways * Math.cos(yaw) - forward * Math.sin(yaw);
+        double dz = forward * Math.cos(yaw) + sideways * Math.sin(yaw);
+        double length = Math.sqrt(dx * dx + dz * dz);
+        if (length < 1.0E-4) {
+            dx = -Math.sin(yaw);
+            dz = Math.cos(yaw);
+        } else {
+            dx /= length;
+            dz /= length;
+        }
+
+        addDodgeGhost(player.getPos(), player.bodyYaw);
+        Vec3d current = player.getVelocity();
+        player.setVelocity(dx * 1.25, current.y, dz * 1.25);
+        dashCharges--;
+        if (airborne) airDashUsed = true;
+        if (dashCharges < 2 && dashRechargeTicks == 0) dashRechargeTicks = 1;
     }
 
     private static void toggleNormal() {
@@ -279,7 +329,7 @@ public final class Sandevistan {
         double moved = prev == null ? 0.0 : Math.hypot(pos.x - prev.x, pos.z - prev.z);
         lastPos = pos;
 
-        // Блинк сам отпускается только через 45 секунд
+        // Блинк сам отпускается через 30 секунд
         if (blinkActive) {
             blinkTicks++;
             if (blinkTicks >= BLINK_MAX_TICKS) {
