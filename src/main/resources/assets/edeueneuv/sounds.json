@@ -18,15 +18,5 @@
     "sounds": [
       "edeueneuv:rewind_b"
     ]
-  },
-  "on": {
-    "sounds": [
-      "edeueneuv:on"
-    ]
-  },
-  "off": {
-    "sounds": [
-      "edeueneuv:off"
-    ]
   }
 }
