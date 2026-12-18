@@ -153,10 +153,12 @@ public final class Sandevistan {
     private static boolean overheated = false;
     private static int overheatLockTicks = 0;
     private static KeyBinding cyberKey;
+    private static KeyBinding irritationKey;
     private static int cyberpsychosis = 0;
     private static int cyberKeyCooldown = 0;
     private static int cyberPulseTicks = 0;
     private static boolean phantomActive = false;
+    private static boolean phantomVoluntary = false;
     private static boolean phantomFleeing = false;
     private static int phantomTicksRemaining = 0;
     private static int phantomCautiousTicks = 0;
@@ -192,6 +194,8 @@ public final class Sandevistan {
                 "key.edeueneuv.dash", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_T, "category.edeueneuv"));
         cyberKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.cyber_control", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.edeueneuv"));
+        irritationKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.edeueneuv.irritation", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.edeueneuv"));
     }
 
     /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
@@ -264,7 +268,15 @@ public final class Sandevistan {
         }
 
         if (phantomActive) {
-            tickPhantom(client, player);
+            if (phantomVoluntary && !ClientState.rewinding && client.currentScreen == null) {
+                while (cyberKey.wasPressed()) {
+                    phantomActive = false;
+                    phantomFleeing = false;
+                    stopPhantom(player);
+                    player.sendMessage(net.minecraft.text.Text.literal("Раздражение остановлено"), true);
+                }
+            }
+            if (phantomActive) tickPhantom(client, player);
             return;
         }
 
@@ -276,6 +288,13 @@ public final class Sandevistan {
                 cyberpsychosis = cyberpsychosis / 2;
                 cyberKeyCooldown = 100;
                 cyberPulseTicks = 12;
+            }
+        }
+        while (irritationKey.wasPressed()) {
+            if (client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying
+                    && !overheated && cyberpsychosis >= 34) {
+                startVoluntaryPhantom(client, player);
+                return;
             }
         }
         boolean allowed = client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying && !overheated;
@@ -592,6 +611,7 @@ public final class Sandevistan {
         if (cyberpsychosis < 100 || phantomActive) return;
         cyberpsychosis = 0;
         phantomActive = true;
+        phantomVoluntary = false;
         phantomFleeing = false;
         phantomTicksRemaining = 1200; // 60 секунд
         phantomCautiousTicks = 0;
@@ -607,7 +627,30 @@ public final class Sandevistan {
         player.input = phantomLockedInput;
     }
 
+    private static void startVoluntaryPhantom(MinecraftClient client, ClientPlayerEntity player) {
+        if (phantomActive || cyberpsychosis < 34) return;
+        int bars = Math.min(3, cyberpsychosis / 34);
+        cyberpsychosis = Math.max(0, cyberpsychosis - bars * 34);
+        phantomActive = true;
+        phantomVoluntary = true;
+        phantomFleeing = false;
+        phantomTicksRemaining = bars * 600; // 30 секунд за каждую накопленную шкалу
+        phantomCautiousTicks = 0;
+        phantomFeintCooldown = 20;
+        phantomOrbitTicks = 0;
+        phantomOrbitDirection = 1;
+        phantomLastHealth = player.getHealth();
+        phantomThreat = null;
+        phantomThreatPos = null;
+        phantomLastDirection = new Vec3d(0, 0, 1);
+        phantomSavedInput = player.input;
+        phantomLockedInput = new Input();
+        player.input = phantomLockedInput;
+        player.sendMessage(net.minecraft.text.Text.literal("Раздражение активировано: " + (bars * 30) + " сек."), true);
+    }
+
     private static void stopPhantom(ClientPlayerEntity player) {
+        phantomVoluntary = false;
         if (player != null && phantomSavedInput != null && !ClientState.rewinding) {
             player.input = phantomSavedInput;
         }
