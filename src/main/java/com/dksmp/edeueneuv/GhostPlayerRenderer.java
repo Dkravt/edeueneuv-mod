@@ -24,34 +24,67 @@ public final class GhostPlayerRenderer {
 
         float oldYaw = player.getYaw();
         float oldPitch = player.getPitch();
+        float oldPrevYaw = player.prevYaw;
+        float oldPrevPitch = player.prevPitch;
         float oldBodyYaw = player.bodyYaw;
+        float oldPrevBodyYaw = player.prevBodyYaw;
         float oldHeadYaw = player.headYaw;
+        float oldPrevHeadYaw = player.prevHeadYaw;
         EntityPose oldPose = player.getPose();
+        float oldLimbPos = player.limbAnimator.getPos();
+        float oldLimbSpeed = player.limbAnimator.getSpeed();
+        int oldAge = player.age;
+        Vec3d oldVelocity = player.getVelocity();
+        boolean oldSprinting = player.isSprinting();
 
         try {
+            // Одинаковые previous/current значения не дают Minecraft интерполировать копию
+            // к текущему положению игрока: она остаётся в направлении и позе при создании.
             player.setYaw(ghost.yaw);
             player.setPitch(ghost.pitch);
+            player.prevYaw = ghost.yaw;
+            player.prevPitch = ghost.pitch;
             player.bodyYaw = ghost.yaw;
+            player.prevBodyYaw = ghost.yaw;
             player.headYaw = ghost.headYaw;
+            player.prevHeadYaw = ghost.headYaw;
             player.setPose(switch (ghost.pose) {
                 case 1 -> EntityPose.CROUCHING;
                 case 2 -> EntityPose.SWIMMING;
+                case 3 -> EntityPose.FALL_FLYING;
                 default -> EntityPose.STANDING;
             });
+            player.limbAnimator.setPos(ghost.limbPos);
+            player.limbAnimator.setSpeed(ghost.limbSpeed);
+            player.age = ghost.entityAge;
+            player.setVelocity(ghost.velocity);
+            player.setSprinting(ghost.sprinting);
 
             VertexConsumerProvider tinted = layer -> new TintingConsumer(
                     consumers.getBuffer(layer), red, green, blue, opacity);
 
             matrices.push();
-            matrices.translate(ghost.pos.x - camera.x, ghost.pos.y - camera.y, ghost.pos.z - camera.z);
-            renderer.render(player, ghost.yaw, tickDelta, matrices, tinted, 0x00F000F0);
-            matrices.pop();
+            try {
+                matrices.translate(ghost.pos.x - camera.x, ghost.pos.y - camera.y, ghost.pos.z - camera.z);
+                renderer.render(player, ghost.yaw, 0.0f, matrices, tinted, 0x00F000F0);
+            } finally {
+                matrices.pop();
+            }
         } finally {
             player.setYaw(oldYaw);
             player.setPitch(oldPitch);
+            player.prevYaw = oldPrevYaw;
+            player.prevPitch = oldPrevPitch;
             player.bodyYaw = oldBodyYaw;
+            player.prevBodyYaw = oldPrevBodyYaw;
             player.headYaw = oldHeadYaw;
+            player.prevHeadYaw = oldPrevHeadYaw;
             player.setPose(oldPose);
+            player.limbAnimator.setPos(oldLimbPos);
+            player.limbAnimator.setSpeed(oldLimbSpeed);
+            player.age = oldAge;
+            player.setVelocity(oldVelocity);
+            player.setSprinting(oldSprinting);
         }
     }
 
