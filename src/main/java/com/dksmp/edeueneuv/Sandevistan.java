@@ -438,11 +438,11 @@ public final class Sandevistan {
             Vec3d segmentStart = lastGhostPos;
             double segmentDistance = segmentStart.distanceTo(pos);
 
+            double spacing = blinkActive ? BLINK_GHOST_SPACING : GHOST_SPACING;
             // Телепорты и большие скачки позиции не превращаем в длинную линию фантомов.
-            if (segmentDistance > 3.0) {
+            if (segmentDistance > Math.max(3.0, spacing * 1.5)) {
                 lastGhostPos = pos;
             } else {
-                double spacing = blinkActive ? BLINK_GHOST_SPACING : GHOST_SPACING;
                 if (segmentDistance >= spacing) {
                     int samples = Math.min(MAX_GHOSTS_PER_TICK,
                             (int) Math.floor(segmentDistance / spacing));
