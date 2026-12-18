@@ -37,6 +37,7 @@ public final class GhostPlayerRenderer {
         Vec3d oldVelocity = player.getVelocity();
         boolean oldSprinting = player.isSprinting();
         boolean oldSneaking = player.isSneaking();
+        boolean oldInputSneaking = player.input.sneaking;
         boolean oldOnGround = player.isOnGround();
 
         try {
@@ -61,7 +62,10 @@ public final class GhostPlayerRenderer {
             player.age = ghost.entityAge;
             player.setVelocity(ghost.velocity);
             player.setSprinting(ghost.sprinting);
-            player.setSneaking(ghost.sneaking);
+            player.setSneaking(ghost.pose == 1);
+            // EMF/Fresh Animations can inspect the client input flag as well as EntityPose.
+            // Feed the captured pose to both sources so a live Shift press cannot leak into old ghosts.
+            player.input.sneaking = ghost.pose == 1;
             player.setOnGround(ghost.onGround);
 
             VertexConsumerProvider tinted = layer -> new TintingConsumer(
@@ -90,6 +94,7 @@ public final class GhostPlayerRenderer {
             player.setVelocity(oldVelocity);
             player.setSprinting(oldSprinting);
             player.setSneaking(oldSneaking);
+            player.input.sneaking = oldInputSneaking;
             player.setOnGround(oldOnGround);
         }
     }
