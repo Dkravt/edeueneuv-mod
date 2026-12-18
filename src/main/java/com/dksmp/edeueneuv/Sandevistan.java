@@ -5,6 +5,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.Hand;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.client.input.Input;
 import net.minecraft.entity.Entity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -150,6 +156,19 @@ public final class Sandevistan {
     private static int cyberpsychosis = 0;
     private static int cyberKeyCooldown = 0;
     private static int cyberPulseTicks = 0;
+    private static boolean phantomActive = false;
+    private static boolean phantomFleeing = false;
+    private static int phantomTicksRemaining = 0;
+    private static int phantomCautiousTicks = 0;
+    private static int phantomFeintCooldown = 0;
+    private static int phantomOrbitTicks = 0;
+    private static int phantomOrbitDirection = 1;
+    private static float phantomLastHealth = 20.0f;
+    private static Vec3d phantomThreatPos = null;
+    private static Entity phantomThreat = null;
+    private static Vec3d phantomLastDirection = new Vec3d(0, 0, 1);
+    private static Input phantomSavedInput = null;
+    private static Input phantomLockedInput = null;
     private static boolean pressLatched = false;
     private static boolean blockUntilRelease = false;
     private static int holdTicks = 0;
@@ -226,6 +245,13 @@ public final class Sandevistan {
         cyberpsychosis = 0;
         cyberKeyCooldown = 0;
         cyberPulseTicks = 0;
+        stopPhantom(MinecraftClient.getInstance().player);
+        phantomActive = false;
+        phantomFleeing = false;
+        phantomTicksRemaining = 0;
+        phantomCautiousTicks = 0;
+        phantomThreat = null;
+        phantomThreatPos = null;
     }
 
     // ===================== НАЧАЛО ТИКА: кнопка и скорость =====================
@@ -234,6 +260,11 @@ public final class Sandevistan {
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
             reset();
+            return;
+        }
+
+        if (phantomActive) {
+            tickPhantom(client, player);
             return;
         }
 
@@ -432,6 +463,7 @@ public final class Sandevistan {
                 if (blinkActive) endBlink(client);
                 activeTicks = 0;
                 cyberpsychosis = Math.min(100, cyberpsychosis + 34);
+                startPhantomIfReady(client, player);
                 speed = 0.0;
             }
         }
@@ -446,6 +478,7 @@ public final class Sandevistan {
                 overheated = true;
                 overheatLockTicks = 200;
                 cyberpsychosis = Math.min(100, cyberpsychosis + 34);
+                startPhantomIfReady(client, player);
                 speed = 0.0;
             }
         } else if (!overheated) {
@@ -553,6 +586,209 @@ public final class Sandevistan {
         }
     }
 
+    // ===================== КИБЕРПСИХОЗ: PHANTOM =====================
+
+    private static void startPhantomIfReady(MinecraftClient client, ClientPlayerEntity player) {
+        if (cyberpsychosis < 100 || phantomActive) return;
+        cyberpsychosis = 0;
+        phantomActive = true;
+        phantomFleeing = false;
+        phantomTicksRemaining = 1200; // 60 секунд
+        phantomCautiousTicks = 0;
+        phantomFeintCooldown = 20;
+        phantomOrbitTicks = 0;
+        phantomOrbitDirection = 1;
+        phantomLastHealth = player.getHealth();
+        phantomThreat = null;
+        phantomThreatPos = null;
+        phantomLastDirection = new Vec3d(0, 0, 1);
+        phantomSavedInput = player.input;
+        phantomLockedInput = new Input();
+        player.input = phantomLockedInput;
+    }
+
+    private static void stopPhantom(ClientPlayerEntity player) {
+        if (player != null && phantomSavedInput != null && !ClientState.rewinding) {
+            player.input = phantomSavedInput;
+        }
+        phantomSavedInput = null;
+        phantomLockedInput = null;
+        if (player != null) player.setSprinting(false);
+    }
+
+    private static void tickPhantom(MinecraftClient client, ClientPlayerEntity player) {
+        if (!phantomActive) return;
+        if (phantomTicksRemaining > 0) phantomTicksRemaining--;
+        if (phantomFeintCooldown > 0) phantomFeintCooldown--;
+        phantomOrbitTicks++;
+
+        // Возврат к нулю имеет приоритет: не вмешиваемся в уже начавшийся возврат.
+        if (ClientState.rewinding) {
+            if (phantomTicksRemaining <= 0) {
+                phantomActive = false;
+                phantomFleeing = false;
+                stopPhantom(player);
+            }
+            return;
+        }
+
+        if (player.input != phantomLockedInput && phantomLockedInput != null) {
+            player.input = phantomLockedInput;
+        }
+
+        float health = player.getHealth();
+        if (phantomLastHealth - health > 3.0f) { // больше 1,5 сердца за один удар
+            LivingEntity nearby = findNearestLiving(client, player, 14.0, null);
+            phantomThreat = nearby;
+            phantomThreatPos = nearby != null ? nearby.getPos() : player.getPos().subtract(phantomLastDirection.multiply(5.0));
+            phantomFleeing = true;
+            phantomCautiousTicks = 0;
+        }
+        phantomLastHealth = health;
+
+        Vec3d movement;
+        double moveSpeed;
+        if (phantomFleeing) {
+            Vec3d threatPos = phantomThreat != null && phantomThreat.isAlive()
+                    ? phantomThreat.getPos() : phantomThreatPos;
+            if (threatPos == null) threatPos = player.getPos().subtract(phantomLastDirection.multiply(5.0));
+            Vec3d away = player.getPos().subtract(threatPos).multiply(1, 0, 1);
+            double distance = away.length();
+            if (distance >= 10.0) {
+                phantomFleeing = false;
+                phantomCautiousTicks = 70;
+                phantomThreatPos = threatPos;
+                movement = away.lengthSquared() > 0.001 ? away.normalize() : phantomLastDirection;
+                moveSpeed = 0.12;
+            } else {
+                movement = away.lengthSquared() > 0.001 ? away.normalize() : phantomLastDirection.multiply(-1);
+                moveSpeed = 0.38; // резкий рывок в режиме бегства
+            }
+        } else if (phantomCautiousTicks > 0) {
+            phantomCautiousTicks--;
+            Vec3d threatPos = phantomThreat != null && phantomThreat.isAlive()
+                    ? phantomThreat.getPos() : phantomThreatPos;
+            if (threatPos != null && player.getPos().distanceTo(threatPos) < 10.0) {
+                movement = player.getPos().subtract(threatPos).multiply(1, 0, 1).normalize();
+                moveSpeed = 0.27;
+            } else {
+                movement = new Vec3d(Math.cos(phantomOrbitTicks * 0.055), 0,
+                        Math.sin(phantomOrbitTicks * 0.055));
+                moveSpeed = 0.19;
+            }
+            if (phantomCautiousTicks == 0) {
+                phantomThreat = null;
+                phantomThreatPos = null;
+            }
+        } else {
+            LivingEntity target = findPhantomTarget(client, player, phantomThreat);
+            if (target != null) {
+                Vec3d toTarget = target.getPos().subtract(player.getPos()).multiply(1, 0, 1);
+                double distance = toTarget.length();
+                Vec3d toward = distance > 0.001 ? toTarget.normalize() : phantomLastDirection;
+                if (distance > 5.0) {
+                    movement = toward;
+                } else if (distance < 3.0) {
+                    movement = toward.multiply(-0.7).add(new Vec3d(-toward.z, 0, toward.x).multiply(0.7 * phantomOrbitDirection));
+                } else {
+                    movement = new Vec3d(-toward.z, 0, toward.x).multiply(phantomOrbitDirection);
+                }
+                moveSpeed = 0.24;
+
+                // Только анимация замаха: без атаки, проверки попадания или нанесения урона.
+                if (distance < 4.5 && phantomFeintCooldown <= 0) {
+                    player.swingHand(Hand.MAIN_HAND);
+                    phantomFeintCooldown = 38;
+                }
+            } else {
+                double angle = phantomOrbitTicks * 0.045;
+                movement = new Vec3d(Math.cos(angle), 0, Math.sin(angle));
+                moveSpeed = 0.18;
+            }
+        }
+
+        if (phantomOrbitTicks % 90 == 0) phantomOrbitDirection *= -1;
+        movePhantom(client, player, movement, moveSpeed);
+
+        // Небольшие прыжки, чтобы поведение выглядело нервным и непредсказуемым.
+        if (player.isOnGround() && phantomOrbitTicks % 34 < 2) {
+            Vec3d velocity = player.getVelocity();
+            player.setVelocity(velocity.x, 0.40, velocity.z);
+        }
+
+        if (phantomTicksRemaining <= 0) {
+            phantomActive = false;
+            phantomFleeing = false;
+            stopPhantom(player);
+        }
+    }
+
+    private static LivingEntity findPhantomTarget(MinecraftClient client, ClientPlayerEntity player, Entity ignored) {
+        LivingEntity nearestPlayer = findNearestLiving(client, player, 24.0, ignored, true);
+        if (nearestPlayer != null) return nearestPlayer;
+        return findNearestLiving(client, player, 20.0, ignored, false);
+    }
+
+    private static LivingEntity findNearestLiving(MinecraftClient client, ClientPlayerEntity player,
+                                                   double range, Entity ignored) {
+        return findNearestLiving(client, player, range, ignored, null);
+    }
+
+    private static LivingEntity findNearestLiving(MinecraftClient client, ClientPlayerEntity player,
+                                                   double range, Entity ignored, Boolean playersOnly) {
+        LivingEntity nearest = null;
+        double bestDistance = range * range;
+        for (Entity entity : client.world.getOtherEntities(player, player.getBoundingBox().expand(range),
+                candidate -> candidate instanceof LivingEntity && candidate.isAlive() && candidate != ignored
+                        && (!(candidate instanceof PlayerEntity p) || !p.isSpectator())
+                        && (playersOnly == null
+                        || (playersOnly && candidate instanceof PlayerEntity)
+                        || (!playersOnly && candidate instanceof MobEntity)))) {
+            if (!(entity instanceof LivingEntity living)) continue;
+            double distance = player.squaredDistanceTo(living);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                nearest = living;
+            }
+        }
+        return nearest;
+    }
+
+    private static void movePhantom(MinecraftClient client, ClientPlayerEntity player, Vec3d direction, double moveSpeed) {
+        Vec3d flat = direction.multiply(1, 0, 1);
+        if (flat.lengthSquared() < 0.001) flat = phantomLastDirection;
+        flat = flat.normalize();
+
+        BlockPos ahead = BlockPos.ofFloored(player.getX() + flat.x * 1.1,
+                player.getY(), player.getZ() + flat.z * 1.1);
+        if (!client.world.getBlockState(ahead).isAir()) {
+            flat = new Vec3d(-flat.z, 0, flat.x).multiply(phantomOrbitDirection).normalize();
+        }
+
+        phantomLastDirection = flat;
+        Vec3d current = player.getVelocity();
+        player.setVelocity(flat.x * moveSpeed, current.y, flat.z * moveSpeed);
+        player.setSprinting(true);
+
+        float yaw = (float) Math.toDegrees(Math.atan2(-flat.x, flat.z));
+        player.setYaw(yaw);
+        player.setBodyYaw(yaw);
+        player.setHeadYaw(yaw);
+    }
+
+    private static void drawPhantomOverlay(DrawContext ctx, int w, int h) {
+        if (!phantomActive) return;
+        int pulse = 20 + (int) (Math.sin(tickCounter * 0.31) * 9.0);
+        ctx.fill(0, 0, w, h, (Math.max(12, pulse) << 24) | 0xA60018);
+        int shift = (tickCounter * 7) % Math.max(1, h);
+        ctx.fill(0, shift, w, Math.min(h, shift + 2), 0x55FF2438);
+        if (tickCounter % 5 == 0) {
+            int y = (tickCounter * 13) % Math.max(1, h);
+            int left = (tickCounter * 17) % Math.max(1, w / 2);
+            ctx.fill(left, y, Math.min(w, left + w / 3), Math.min(h, y + 3), 0x44FF3344);
+        }
+    }
+
     private static void tickOverheat(MinecraftClient client) {
         if (!overheated) return;
         if (overheatLockTicks > 0) overheatLockTicks--;
@@ -621,6 +857,7 @@ public final class Sandevistan {
             float t = outlineTick / (float) OUTLINE_TICKS;
             Hud.edgeStrips(ctx, w, h, outlineColor(), 1f - t * 0.7f);
         }
+        drawPhantomOverlay(ctx, w, h);
     }
 
     public static boolean shouldOutline(Entity entity) {
