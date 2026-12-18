@@ -9,5 +9,6 @@
   "hud.edeueneuv.dash": "DASH: %s/2",
   "hud.edeueneuv.dash_recharge": "DASH: %s/2 · %ss",
   "hud.edeueneuv.cyber": "CYBERPSYCHOSIS: %s%%",
-  "hud.edeueneuv.cyber_cooldown": "CYBERPSYCHOSIS: %s%% · H: %ss"
+  "hud.edeueneuv.cyber_cooldown": "CYBERPSYCHOSIS: %s%% · H: %ss",
+  "hud.edeueneuv.cyber_reduced": "−50%"
 }
