@@ -292,7 +292,7 @@ public final class Sandevistan {
         }
         while (irritationKey.wasPressed()) {
             if (client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying
-                    && !overheated && cyberpsychosis >= 34) {
+                    && !overheated && cyberpsychosis >= 34 && cyberpsychosis < 100) {
                 startVoluntaryPhantom(client, player);
                 return;
             }
@@ -629,7 +629,7 @@ public final class Sandevistan {
 
     private static void startVoluntaryPhantom(MinecraftClient client, ClientPlayerEntity player) {
         if (phantomActive || cyberpsychosis < 34) return;
-        int bars = cyberpsychosis >= 100 ? 3 : Math.min(2, cyberpsychosis / 34);
+        int bars = Math.min(2, cyberpsychosis / 34);
         cyberpsychosis = Math.max(0, cyberpsychosis - Math.min(100, bars * 34));
         phantomActive = true;
         phantomVoluntary = true;
