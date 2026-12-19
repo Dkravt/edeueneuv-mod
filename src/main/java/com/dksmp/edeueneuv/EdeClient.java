@@ -85,6 +85,7 @@ public class EdeClient implements ClientModInitializer {
             return;
         }
 
+        EdeSounds.tick(client);
         TargetLock.tick(client);
         TimeStop.tick(client);
 
