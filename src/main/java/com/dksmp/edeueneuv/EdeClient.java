@@ -24,7 +24,7 @@ import org.lwjgl.glfw.GLFW;
  * Скилл 1 "Возврат к нулю": точка, запись пути и возврат по нему.
  * Пассивный скилл: зелёная стрела-глаз.
  * Скилл 2: Сандевистан.
- * Скилл 3: клиентская визуальная остановка времени (G, 7 секунд).
+ * Скилл 3: Time Stop (G).
  */
 public class EdeClient implements ClientModInitializer {
 
@@ -56,7 +56,7 @@ public class EdeClient implements ClientModInitializer {
             EyeArrow.reset();
             Sandevistan.reset();
             TargetLock.reset();
-            TimeStop.reset();
+            TimeStop.onDisconnect(client);
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
@@ -279,6 +279,6 @@ public class EdeClient implements ClientModInitializer {
 
         Sandevistan.drawHud(ctx, client, w, h);
         EyeArrow.drawHud(ctx, client, w, h);
-        TimeStop.drawHud(ctx, client, w);
+        TimeStop.drawHud(ctx, client, w, h);
     }
 }

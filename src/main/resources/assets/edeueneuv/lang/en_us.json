@@ -1,6 +1,7 @@
 {
   "key.edeueneuv.skill1": "Return to Zero (X: rewind, Shift+X: set point)",
   "key.edeueneuv.skill2": "Sandevistan (tap: speed, hold: blink version)",
+  "key.edeueneuv.time_stop": "Time Stop (G: activate / deactivate)",
   "category.edeueneuv": "EDEUENEUV",
   "key.edeueneuv.dash": "Sandevistan Dash",
   "key.edeueneuv.cyber_control": "Cyberpsychosis Control",
