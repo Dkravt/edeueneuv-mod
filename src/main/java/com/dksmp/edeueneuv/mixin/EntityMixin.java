@@ -22,9 +22,9 @@ public class EntityMixin {
     @Inject(method = "getTeamColorValue", at = @At("HEAD"), cancellable = true)
     private void edeueneuv$outlineColor(CallbackInfoReturnable<Integer> cir) {
         if (TargetLock.isTarget((Entity) (Object) this)) {
-            // Чередуем чёрную и белую обводку примерно три раза в секунду.
+            // Чередуем светло-серую и белую обводку: чёрный теряется в темноте.
             boolean white = (System.nanoTime() / 300_000_000L & 1L) == 0L;
-            cir.setReturnValue(white ? 0xFFFFFF : 0x000000);
+            cir.setReturnValue(white ? 0xFFFFFF : 0xA0A0A0);
         } else if (Sandevistan.shouldOutline((Entity) (Object) this)) {
             cir.setReturnValue(Sandevistan.outlineColor());
         }
