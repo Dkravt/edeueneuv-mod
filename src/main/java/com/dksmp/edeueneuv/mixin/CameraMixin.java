@@ -1,6 +1,7 @@
 package com.dksmp.edeueneuv.mixin;
 
 import com.dksmp.edeueneuv.EyeArrow;
+import com.dksmp.edeueneuv.TargetLock;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Камера: когда летит зелёная стрела, смотрим её глазами (как Freecam, только камера едет за стрелой). */
+/** Камера поддерживает полёт глаза-стрелы и фиксацию взгляда на выбранной цели. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
 
@@ -26,10 +27,17 @@ public abstract class CameraMixin {
     private void edeueneuv$update(BlockView area, Entity focusedEntity, boolean thirdPerson,
                                   boolean inverseView, float tickDelta, CallbackInfo ci) {
         EyeArrow.CamPose pose = EyeArrow.cameraPose(tickDelta);
-        if (pose == null) return;
-        this.setPos(pose.pos());
-        if (pose.hasRotation()) {
-            this.setRotation(pose.yaw(), pose.pitch());
+        if (pose != null) {
+            this.setPos(pose.pos());
+            if (pose.hasRotation()) {
+                this.setRotation(pose.yaw(), pose.pitch());
+            }
+            return;
+        }
+
+        float[] targetRotation = TargetLock.cameraRotation(((Camera) (Object) this).getPos(), tickDelta);
+        if (targetRotation != null) {
+            this.setRotation(targetRotation[0], targetRotation[1]);
         }
     }
 
