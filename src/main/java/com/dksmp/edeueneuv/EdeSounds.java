@@ -14,7 +14,7 @@ public final class EdeSounds {
     public static final SoundEvent REWIND_A = SoundEvent.of(Identifier.of("edeueneuv", "rewind_a"));
     public static final SoundEvent REWIND_B = SoundEvent.of(Identifier.of("edeueneuv", "rewind_b"));
     public static final SoundEvent TIME_START = SoundEvents.BLOCK_BEACON_ACTIVATE;
-    public static final SoundEvent TIME_TICK = SoundEvents.BLOCK_NOTE_BLOCK_HAT;
+    public static final SoundEvent TIME_TICK = SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
 
     private static final java.util.Random RNG = new java.util.Random();
 
