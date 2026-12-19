@@ -25,7 +25,7 @@ public final class TimeStop {
     private static int ticksLeft;
     private static final Map<Entity, Snapshot> SNAPSHOTS = new IdentityHashMap<>();
 
-    private record Snapshot(Vec3d position, float yaw, float pitch) {}
+    private record Snapshot(Vec3d position) {}
 
     public static void registerKey() {
         key = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
@@ -77,7 +77,7 @@ public final class TimeStop {
         for (Entity entity : client.world.getEntities()) {
             if (entity != client.player) {
                 SNAPSHOTS.putIfAbsent(entity,
-                        new Snapshot(entity.getPos(), entity.getYaw(), entity.getPitch()));
+                        new Snapshot(entity.getPos()));
             }
         }
     }
@@ -95,15 +95,6 @@ public final class TimeStop {
         return snapshot == null ? null : snapshot.position();
     }
 
-    public static Float frozenYaw(Entity entity) {
-        Snapshot snapshot = SNAPSHOTS.get(entity);
-        return snapshot == null ? null : snapshot.yaw();
-    }
-
-    public static Float frozenPitch(Entity entity) {
-        Snapshot snapshot = SNAPSHOTS.get(entity);
-        return snapshot == null ? null : snapshot.pitch();
-    }
 
     public static void drawHud(DrawContext context, MinecraftClient client, int width) {
         if (!isActive()) return;

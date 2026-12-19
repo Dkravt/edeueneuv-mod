@@ -4,7 +4,6 @@ import com.dksmp.edeueneuv.Sandevistan;
 import com.dksmp.edeueneuv.TargetLock;
 import com.dksmp.edeueneuv.TimeStop;
 import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,17 +27,6 @@ public class EntityMixin {
         if (position != null) cir.setReturnValue(position);
     }
 
-    @Inject(method = "getLerpedYaw", at = @At("HEAD"), cancellable = true)
-    private void edeueneuv$freezeRenderYaw(float tickDelta, CallbackInfoReturnable<Float> cir) {
-        Float yaw = TimeStop.frozenYaw((Entity) (Object) this);
-        if (yaw != null) cir.setReturnValue(yaw);
-    }
-
-    @Inject(method = "getLerpedPitch", at = @At("HEAD"), cancellable = true)
-    private void edeueneuv$freezeRenderPitch(float tickDelta, CallbackInfoReturnable<Float> cir) {
-        Float pitch = TimeStop.frozenPitch((Entity) (Object) this);
-        if (pitch != null) cir.setReturnValue(pitch);
-    }
 
     @Inject(method = "isGlowing", at = @At("HEAD"), cancellable = true)
     private void edeueneuv$targetGlow(CallbackInfoReturnable<Boolean> cir) {
