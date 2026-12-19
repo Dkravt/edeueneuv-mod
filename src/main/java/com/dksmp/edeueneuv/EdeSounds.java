@@ -45,6 +45,13 @@ public final class EdeSounds {
         play(client, OFF, 0.85f, 0.52f);
     }
 
+    /** Короткий маятниковый щелчок для телепорта The World. */
+    public static void playWorldTeleport(MinecraftClient client) {
+        play(client, TIME_TICK, 0.95f, 1.0f);
+        play(client, TIME_TICK, 0.78f, 0.72f);
+        play(client, TIME_BREAK, 0.72f, 0.88f);
+    }
+
     /** A short clock sequence that progressively slows, then ends with a glass-like snap. */
     public static void startTimeStop(MinecraftClient client) {
         cancelTimeStopSequence();
