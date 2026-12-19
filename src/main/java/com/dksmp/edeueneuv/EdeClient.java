@@ -46,6 +46,7 @@ public class EdeClient implements ClientModInitializer {
                 "key.edeueneuv.skill1", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.edeueneuv"));
 
         Sandevistan.registerKey();
+        WorldTeleport.registerKey();
         TargetLock.registerKey();
         TimeStop.registerKey();
 
@@ -88,6 +89,7 @@ public class EdeClient implements ClientModInitializer {
         EdeSounds.tick(client);
         TargetLock.tick(client);
         TimeStop.tick(client);
+        WorldTeleport.tick(client);
 
         if (ClientState.flashTicks > 0) ClientState.flashTicks--;
 
@@ -281,5 +283,6 @@ public class EdeClient implements ClientModInitializer {
         Sandevistan.drawHud(ctx, client, w, h);
         EyeArrow.drawHud(ctx, client, w, h);
         TimeStop.drawHud(ctx, client, w, h);
+        WorldTeleport.drawHud(ctx, client, w, h);
     }
 }
