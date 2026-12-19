@@ -144,7 +144,7 @@ public final class PointRenderer {
         Matrix4f m = matrices.peek().getPositionMatrix();
 
         // деревянная рама: основание, крышка и четыре стойки
-        Models.box(b, m, -0.30f, 0.00f, -0.30f, 0.30f, 0.07f, 0.30f, 135, 135, 135, 255, false);
+        Models.box(b, m, -0.30f, 0.00f, -0.30f, 0.30f, 0.07f, 0.30f, 120, 78, 40, 255, false);
         Models.box(b, m, -0.30f, 1.13f, -0.30f, 0.30f, 1.20f, 0.30f, 120, 78, 40, 255, false);
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
@@ -227,9 +227,9 @@ public final class PointRenderer {
         for (int k = 0; k < count; k++) {
             int idx = Math.min(show - 1, from + (int) (k * step));
             ClientState.PathSample s = path.get(idx);
-            // Призраки пути чередуются: серый, белый, серый, белый.
-            boolean whiteGhost = (k & 1) == 1;
-            int shade = whiteGhost ? 245 : 145;
+            // Призраки пути чередуются: тёмно-серый и чёрный.
+            boolean grayGhost = (k & 1) == 0;
+            int shade = grayGhost ? 95 : 12;
             Models.drawGhost(b, matrices, cam, s.pos(), s.bodyYaw(), idx * 0.5f,
                     shade, shade, shade, alpha);
         }
