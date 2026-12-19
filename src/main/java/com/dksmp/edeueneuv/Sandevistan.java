@@ -146,10 +146,6 @@ public final class Sandevistan {
     public static final ArrayDeque<Ghost> ownGhosts = new ArrayDeque<>();
 
     private static KeyBinding key;
-    private static KeyBinding dashKey;
-    private static int dashCharges = 2;
-    private static int dashRechargeTicks = 0;
-    private static boolean airDashUsed = false;
     private static float heat = 0.0f;
     private static boolean overheated = false;
     private static int overheatLockTicks = 0;
@@ -191,8 +187,6 @@ public final class Sandevistan {
     public static void registerKey() {
         key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.edeueneuv"));
-        dashKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.edeueneuv.dash", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_T, "category.edeueneuv"));
         cyberKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.cyber_control", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.edeueneuv"));
         irritationKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -241,9 +235,6 @@ public final class Sandevistan {
         lastPos = null;
         outlineTick = -1;
         tint = 0f;
-        dashCharges = 2;
-        dashRechargeTicks = 0;
-        airDashUsed = false;
         heat = 0.0f;
         overheated = false;
         overheatLockTicks = 0;
@@ -329,51 +320,9 @@ public final class Sandevistan {
             holdTicks = 0;
         }
 
-        if (player.isOnGround()) airDashUsed = false;
-        if (dashCharges < 2) {
-            if (++dashRechargeTicks >= 30) {
-                dashCharges++;
-                dashRechargeTicks = 0;
-            }
-        } else {
-            dashRechargeTicks = 0;
-        }
-        while (dashKey.wasPressed()) {
-            if (allowed && active()) performDash(player);
-        }
-
         if (active()) {
             drive(player);
         }
-    }
-
-    private static void performDash(ClientPlayerEntity player) {
-        if (dashCharges <= 0 || player.isFallFlying() || player.hasVehicle()
-                || player.isTouchingWater() || player.isInLava() || player.isSneaking()) return;
-        boolean airborne = !player.isOnGround();
-        if (airborne && airDashUsed) return;
-
-        float forward = player.input.movementForward;
-        float sideways = player.input.movementSideways;
-        double yaw = Math.toRadians(player.getYaw());
-        double dx = sideways * Math.cos(yaw) - forward * Math.sin(yaw);
-        double dz = forward * Math.cos(yaw) + sideways * Math.sin(yaw);
-        double length = Math.sqrt(dx * dx + dz * dz);
-        if (length < 1.0E-4) {
-            dx = -Math.sin(yaw);
-            dz = Math.cos(yaw);
-        } else {
-            dx /= length;
-            dz /= length;
-        }
-
-        addDodgeGhost(player.getPos(), player.bodyYaw);
-        heat = Math.min(100.0f, heat + 7.0f);
-        Vec3d current = player.getVelocity();
-        player.setVelocity(dx * 1.25, current.y, dz * 1.25);
-        dashCharges--;
-        if (airborne) airDashUsed = true;
-        if (dashCharges < 2 && dashRechargeTicks == 0) dashRechargeTicks = 1;
     }
 
     private static void toggleNormal() {
