@@ -27,6 +27,7 @@ public final class TimeStop {
     private static int elapsedTicks;
     private static final Map<Entity, Snapshot> SNAPSHOTS = new IdentityHashMap<>();
     private static final Set<String> AFFECTED_PLAYERS = new LinkedHashSet<>();
+    private static boolean serverFreezeRequested = false;
 
     private record Snapshot(Vec3d position) {}
 
@@ -83,6 +84,7 @@ public final class TimeStop {
             }
             // Apply the one-time effect batch before freezing the server tick.
             send(client, "tick freeze");
+            serverFreezeRequested = true;
         }
 
         EdeSounds.startTimeStop(client);
@@ -90,7 +92,7 @@ public final class TimeStop {
     }
 
     private static void stop(MinecraftClient client, boolean notify) {
-        if (EdeConfig.timeStopAutoCommands && client.getNetworkHandler() != null) {
+        if (serverFreezeRequested && client.getNetworkHandler() != null) {
             // Resume first, then clean up only players we captured and affected at activation.
             send(client, "tick unfreeze");
             Set<String> onlineNow = new LinkedHashSet<>();
@@ -108,6 +110,7 @@ public final class TimeStop {
         }
 
         EdeSounds.cancelTimeStopSequence();
+        serverFreezeRequested = false;
         AFFECTED_PLAYERS.clear();
         SNAPSHOTS.clear();
         ticksLeft = 0;
@@ -124,9 +127,10 @@ public final class TimeStop {
     }
 
     public static void onDisconnect(MinecraftClient client) {
-        if (isActive() && EdeConfig.timeStopAutoCommands) {
+        if (isActive() && serverFreezeRequested) {
             send(client, "tick unfreeze");
         }
+        serverFreezeRequested = false;
         reset();
     }
 
@@ -224,6 +228,7 @@ public final class TimeStop {
     public static void reset() {
         SNAPSHOTS.clear();
         AFFECTED_PLAYERS.clear();
+        serverFreezeRequested = false;
         EdeSounds.cancelTimeStopSequence();
         ticksLeft = 0;
         elapsedTicks = 0;
