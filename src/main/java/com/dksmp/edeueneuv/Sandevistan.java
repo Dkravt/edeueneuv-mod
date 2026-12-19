@@ -382,13 +382,13 @@ public final class Sandevistan {
             normalActive = false;
             activeTicks = 0;
             speed = 0.0;
-            EdeSounds.play(MinecraftClient.getInstance(), EdeSounds.OFF);
+            EdeSounds.playSandevistanOff(MinecraftClient.getInstance());
         } else {
             normalActive = true;
             activeTicks = 0;
             speed = 0.0;
             outlineTick = 0;
-            EdeSounds.play(MinecraftClient.getInstance(), EdeSounds.ON);
+            EdeSounds.playSandevistanOn(MinecraftClient.getInstance());
         }
     }
 
@@ -405,14 +405,14 @@ public final class Sandevistan {
         lastGhostPos = null;
         speed = 0.0;
         outlineTick = 0;
-        EdeSounds.play(client, EdeSounds.ON);
+        EdeSounds.playSandevistanOn(client);
     }
 
     private static void endBlink(MinecraftClient client) {
         blinkActive = false;
         returningBlinkGhosts = !ownGhosts.isEmpty();
         blinkGhostTimer = 0;
-        EdeSounds.play(client, EdeSounds.OFF);
+        EdeSounds.playSandevistanOff(client);
         activeTicks = 0;
         speed = 0.0;
         ClientPlayNetworkHandler handler = client.getNetworkHandler();
@@ -478,7 +478,7 @@ public final class Sandevistan {
             activeTicks++;
             int duration = blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS;
             if (activeTicks >= duration) {
-                if (normalActive) EdeSounds.play(client, EdeSounds.OFF);
+                if (normalActive) EdeSounds.playSandevistanOff(client);
                 normalActive = false;
                 if (blinkActive) endBlink(client);
                 activeTicks = 0;
@@ -492,7 +492,7 @@ public final class Sandevistan {
         if (active()) {
             heat = Math.min(100.0f, heat + (blinkActive ? 0.10f : 0.075f));
             if (heat >= 100.0f) {
-                if (normalActive) EdeSounds.play(client, EdeSounds.OFF);
+                if (normalActive) EdeSounds.playSandevistanOff(client);
                 normalActive = false;
                 if (blinkActive) endBlink(client);
                 overheated = true;
