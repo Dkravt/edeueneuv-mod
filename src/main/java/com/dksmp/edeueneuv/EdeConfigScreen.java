@@ -39,7 +39,10 @@ public class EdeConfigScreen extends Screen {
                     v -> EdeConfig.timeStopVisuals = v));
             addDrawableChild(toggle(x, y + 142, w, "Тиканье часов", EdeConfig.timeStopClockSound,
                     v -> EdeConfig.timeStopClockSound = v));
-            addDrawableChild(labelButton(x, y + 184, w, "G — включить / выключить Time Stop"));
+            addDrawableChild(ButtonWidget.builder(Text.literal("Переместить HUD THE WORLD"), b -> {
+                if (client != null) client.setScreen(new TimeStopHudScreen(this));
+            }).dimensions(x, y + 178, w, 22).build());
+            addDrawableChild(labelButton(x, y + 207, w, "G — включить / выключить Time Stop"));
         } else if (page == 1) {
             addDrawableChild(new ConfigSlider(x, y, w, "Скорость зелёной стрелы (блоков/с)", 5, 60,
                     EdeConfig.eyeSpeed, v -> EdeConfig.eyeSpeed = v));
@@ -80,8 +83,7 @@ public class EdeConfigScreen extends Screen {
     private ButtonWidget toggle(int x, int y, int w, String title, boolean value,
                                 java.util.function.Consumer<Boolean> setter) {
         return ButtonWidget.builder(toggleText(title, value), b -> {
-            boolean next = !value;
-            setter.accept(next);
+            setter.accept(!value);
             init();
         }).dimensions(x, y, w, 22).build();
     }
