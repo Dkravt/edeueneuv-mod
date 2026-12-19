@@ -23,6 +23,8 @@ public final class EdeSounds {
     private static final int[] TIME_INTERVALS = {5, 7, 10, 13};
     private static int timeStopStage = -1;
     private static int timeStopDelay = 0;
+    private static int teleportStage = -1;
+    private static int teleportDelay = 0;
 
     public static SoundEvent random30() {
         return RNG.nextBoolean() ? REWIND_A : REWIND_B;
@@ -47,9 +49,9 @@ public final class EdeSounds {
 
     /** Короткий маятниковый щелчок для телепорта The World. */
     public static void playWorldTeleport(MinecraftClient client) {
+        teleportStage = 0;
+        teleportDelay = 4;
         play(client, TIME_TICK, 0.95f, 1.0f);
-        play(client, TIME_TICK, 0.78f, 0.72f);
-        play(client, TIME_BREAK, 0.72f, 0.88f);
     }
 
     /** A short clock sequence that progressively slows, then ends with a glass-like snap. */
@@ -61,23 +63,35 @@ public final class EdeSounds {
     }
 
     public static void tick(MinecraftClient client) {
-        if (timeStopStage < 0) return;
-        if (--timeStopDelay > 0) return;
-
-        if (timeStopStage < TIME_PITCHES.length) {
-            play(client, TIME_TICK, 0.9f, TIME_PITCHES[timeStopStage]);
-            timeStopDelay = TIME_INTERVALS[timeStopStage];
-            timeStopStage++;
-        } else {
-            play(client, TIME_BREAK, 0.9f, 0.72f);
-            timeStopStage = -1;
-            timeStopDelay = 0;
+        if (timeStopStage >= 0 && --timeStopDelay <= 0) {
+            if (timeStopStage < TIME_PITCHES.length) {
+                play(client, TIME_TICK, 0.9f, TIME_PITCHES[timeStopStage]);
+                timeStopDelay = TIME_INTERVALS[timeStopStage];
+                timeStopStage++;
+            } else {
+                play(client, TIME_BREAK, 0.9f, 0.72f);
+                timeStopStage = -1;
+                timeStopDelay = 0;
+            }
+        }
+        if (teleportStage >= 0 && --teleportDelay <= 0) {
+            if (teleportStage == 0) {
+                play(client, TIME_TICK, 0.78f, 0.58f);
+                teleportStage = 1;
+                teleportDelay = 5;
+            } else {
+                play(client, TIME_BREAK, 0.72f, 0.88f);
+                teleportStage = -1;
+                teleportDelay = 0;
+            }
         }
     }
 
     public static void cancelTimeStopSequence() {
         timeStopStage = -1;
         timeStopDelay = 0;
+        teleportStage = -1;
+        teleportDelay = 0;
     }
 
     private EdeSounds() {}
