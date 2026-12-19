@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Камера поддерживает полёт глаза-стрелы и фиксацию взгляда на выбранной цели. */
+/** Камера поддерживает полёт глаза-стрелы и наблюдение от лица выбранной цели. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
 
@@ -35,9 +35,10 @@ public abstract class CameraMixin {
             return;
         }
 
-        float[] targetRotation = TargetLock.cameraRotation(((Camera) (Object) this).getPos(), tickDelta);
-        if (targetRotation != null) {
-            this.setRotation(targetRotation[0], targetRotation[1]);
+        TargetLock.CameraPose targetPose = TargetLock.cameraPose(tickDelta);
+        if (targetPose != null) {
+            this.setPos(targetPose.pos());
+            this.setRotation(targetPose.yaw(), targetPose.pitch());
         }
     }
 
@@ -45,6 +46,8 @@ public abstract class CameraMixin {
     private void edeueneuv$third(CallbackInfoReturnable<Boolean> cir) {
         if (EyeArrow.cameraDetached()) {
             cir.setReturnValue(true);
+        } else if (TargetLock.cameraLocked()) {
+            cir.setReturnValue(TargetLock.isThirdPersonView());
         }
     }
 }
