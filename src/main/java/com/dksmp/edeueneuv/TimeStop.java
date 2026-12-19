@@ -1,28 +1,32 @@
 package com.dksmp.edeueneuv;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Time Stop client controller. Optional server commands require OP and a server
- * that exposes the vanilla /tick command. Potion effects alone cannot block every
- * player action; the server remains authoritative.
+ * Client-side Time Stop controller. The optional server commands require OP and
+ * a server exposing vanilla /tick. Only players present in the tab list at start
+ * are affected; the local player is always excluded.
  */
 public final class TimeStop {
     private static KeyBinding key;
     private static int ticksLeft;
     private static int elapsedTicks;
     private static final Map<Entity, Snapshot> SNAPSHOTS = new IdentityHashMap<>();
+    private static final Set<String> AFFECTED_PLAYERS = new LinkedHashSet<>();
 
     private record Snapshot(Vec3d position) {}
 
@@ -47,46 +51,64 @@ public final class TimeStop {
 
         captureNewEntities(client);
         elapsedTicks++;
-        if (EdeConfig.timeStopClockSound && elapsedTicks % 20 == 0) {
-            EdeSounds.playTick(client);
-        }
         ticksLeft--;
         if (ticksLeft <= 0) stop(client, true);
     }
 
     private static void start(MinecraftClient client) {
         SNAPSHOTS.clear();
+        AFFECTED_PLAYERS.clear();
         captureNewEntities(client);
         ticksLeft = EdeConfig.timeStopDuration * 20;
         elapsedTicks = 0;
 
-        if (EdeConfig.timeStopAutoCommands) {
-            String others = "@a[name=!" + client.player.getGameProfile().getName() + "]";
-            int effectDuration = EdeConfig.timeStopDuration + 3;
-            // Apply effects before freezing ticks so the server receives the full batch.
-            send(client, "effect give " + others + " minecraft:blindness " + effectDuration + " 0 true");
-            send(client, "effect give " + others + " minecraft:slowness " + effectDuration + " 255 true");
-            send(client, "effect give " + others + " minecraft:mining_fatigue " + effectDuration + " 255 true");
-            send(client, "effect give " + others + " minecraft:weakness " + effectDuration + " 255 true");
+        if (EdeConfig.timeStopAutoCommands && client.getNetworkHandler() != null) {
+            // Snapshot the server's current tab-list once. Never use a live @a selector:
+            // it could target newcomers or clear effects from players we never touched.
+            String ownName = client.player.getGameProfile().getName();
+            for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
+                String name = entry.getProfile().getName();
+                if (name != null && name.matches("[A-Za-z0-9_]{1,16}")
+                        && !name.equalsIgnoreCase(ownName)) {
+                    AFFECTED_PLAYERS.add(name);
+                }
+            }
+
+            int effectDuration = EdeConfig.timeStopDuration + 5;
+            for (String name : AFFECTED_PLAYERS) {
+                send(client, "effect give " + name + " minecraft:blindness " + effectDuration + " 0 true");
+                send(client, "effect give " + name + " minecraft:slowness " + effectDuration + " 255 true");
+                send(client, "effect give " + name + " minecraft:mining_fatigue " + effectDuration + " 255 true");
+                send(client, "effect give " + name + " minecraft:weakness " + effectDuration + " 255 true");
+            }
+            // Apply the one-time effect batch before freezing the server tick.
             send(client, "tick freeze");
         }
 
-        EdeSounds.play(client, EdeSounds.TIME_START);
+        EdeSounds.startTimeStop(client);
         client.player.sendMessage(Text.literal("THE WORLD"), true);
     }
 
     private static void stop(MinecraftClient client, boolean notify) {
         if (EdeConfig.timeStopAutoCommands && client.getNetworkHandler() != null) {
-            String others = client.player == null ? "@a"
-                    : "@a[name=!" + client.player.getGameProfile().getName() + "]";
-            // Unfreeze first so the server can process the cleanup commands.
+            // Resume first, then clean up only players we captured and affected at activation.
             send(client, "tick unfreeze");
-            send(client, "effect clear " + others + " minecraft:blindness");
-            send(client, "effect clear " + others + " minecraft:slowness");
-            send(client, "effect clear " + others + " minecraft:mining_fatigue");
-            send(client, "effect clear " + others + " minecraft:weakness");
+            Set<String> onlineNow = new LinkedHashSet<>();
+            for (PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
+                String name = entry.getProfile().getName();
+                if (name != null) onlineNow.add(name);
+            }
+            for (String name : AFFECTED_PLAYERS) {
+                if (!onlineNow.contains(name)) continue; // disconnected players' effects expire naturally
+                send(client, "effect clear " + name + " minecraft:blindness");
+                send(client, "effect clear " + name + " minecraft:slowness");
+                send(client, "effect clear " + name + " minecraft:mining_fatigue");
+                send(client, "effect clear " + name + " minecraft:weakness");
+            }
         }
 
+        EdeSounds.cancelTimeStopSequence();
+        AFFECTED_PLAYERS.clear();
         SNAPSHOTS.clear();
         ticksLeft = 0;
         elapsedTicks = 0;
@@ -144,17 +166,26 @@ public final class TimeStop {
         context.fill(0, 0, edge, height, gold);
         context.fill(width - edge, 0, width, height, gold);
 
+        int panelW = 190;
+        int maxX = Math.max(0, width - panelW);
+        int maxY = Math.max(0, height - 42);
+        int panelX = maxX * EdeConfig.timeStopHudX / 1000;
+        int panelY = maxY * EdeConfig.timeStopHudY / 1000;
         int panelAlpha = 0xA0000000 | ((int) (0xD8 * strength) << 16)
                 | ((int) (0x9A * strength) << 8) | (int) (0x35 * strength);
-        int panelW = 190;
-        int panelX = width / 2 - panelW / 2;
-        context.fill(panelX, 5, panelX + panelW, 34, panelAlpha);
-        context.fill(panelX, 5, panelX + panelW, 6, 0xFFE6BD50);
+        context.fill(panelX, panelY, panelX + panelW, panelY + 30, panelAlpha);
+        context.fill(panelX, panelY, panelX + panelW, panelY + 2, 0xFFFFC94F);
         context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.literal("THE WORLD"), width / 2, 10, 0xFFFFD76A);
+                Text.literal("THE WORLD"), panelX + panelW / 2, panelY + 5, 0xFFFFD76A);
         String time = String.format(Locale.ROOT, "%.1fs", ticksLeft / 20.0);
         context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.literal(time), width / 2, 21, 0xFFFFF0C0);
+                Text.literal(time), panelX + panelW / 2, panelY + 17, 0xFFFFF0C0);
+
+        int barW = 120;
+        int barX = panelX + (panelW - barW) / 2;
+        int barY = panelY + 34;
+        context.fill(barX, barY, barX + barW, barY + 2, 0x66302008);
+        context.fill(barX, barY, barX + (int) (barW * progress), barY + 2, 0xFFFFD45A);
 
         int clockAlpha = (int) (150 + pulse * 105);
         int clockColor = (clockAlpha << 24) | 0xFFFFD45A;
@@ -162,11 +193,6 @@ public final class TimeStop {
         drawClock(context, width - 24, 48, elapsedTicks + 5, clockColor);
         drawClock(context, 24, height - 24, elapsedTicks + 10, clockColor);
         drawClock(context, width - 24, height - 24, elapsedTicks + 15, clockColor);
-
-        int barW = 120;
-        int barX = width / 2 - barW / 2;
-        context.fill(barX, 39, barX + barW, 41, 0x66302008);
-        context.fill(barX, 39, barX + (int) (barW * progress), 41, 0xFFFFD45A);
     }
 
     private static void drawClock(DrawContext context, int cx, int cy, int tick, int color) {
@@ -197,6 +223,8 @@ public final class TimeStop {
 
     public static void reset() {
         SNAPSHOTS.clear();
+        AFFECTED_PLAYERS.clear();
+        EdeSounds.cancelTimeStopSequence();
         ticksLeft = 0;
         elapsedTicks = 0;
     }
