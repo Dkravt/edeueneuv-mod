@@ -21,9 +21,10 @@ public class EdeConfigScreen extends Screen {
         clearChildren();
         int center = width / 2;
         int tabY = 48;
-        addDrawableChild(tab("TIME STOP", center - 156, tabY, 100, 0));
-        addDrawableChild(tab("RETURN TO ZERO", center - 50, tabY, 112, 1));
-        addDrawableChild(tab("SANDEVISTAN", center + 68, tabY, 100, 2));
+        addDrawableChild(tab("TIME STOP", center - 176, tabY, 84, 0));
+        addDrawableChild(tab("RETURN TO ZERO", center - 86, tabY, 96, 1));
+        addDrawableChild(tab("SANDEVISTAN", center + 14, tabY, 94, 2));
+        addDrawableChild(tab("THE WORLD", center + 112, tabY, 86, 3));
 
         int x = center - 145;
         int y = 91;
@@ -48,7 +49,7 @@ public class EdeConfigScreen extends Screen {
                     EdeConfig.eyeSpeed, v -> EdeConfig.eyeSpeed = v));
             addDrawableChild(new ConfigSlider(x, y + 42, w, "Время полёта стрелы (сек)", 2, 20,
                     EdeConfig.eyeSeconds, v -> EdeConfig.eyeSeconds = v));
-        } else {
+        } else if (page == 2) {
             addDrawableChild(new ConfigSlider(x, y, w, "Макс. скорость (блоков/с)", 5, 30,
                     EdeConfig.sandMaxSpeed, v -> EdeConfig.sandMaxSpeed = v));
             addDrawableChild(new ConfigSlider(x, y + 38, w, "Копий в шлейфе", 20, 36,
@@ -63,6 +64,11 @@ public class EdeConfigScreen extends Screen {
                     v -> EdeConfig.showSandevistanModel = v));
             addDrawableChild(new ConfigSlider(x, y + 220, w, "Положение HUD по X", 0, 500,
                     EdeConfig.sandevistanHudX, v -> EdeConfig.sandevistanHudX = v));
+        } else {
+            addDrawableChild(new ConfigSlider(x, y, w, "Дальность телепорта (блоки)", 1, 30,
+                    EdeConfig.worldTeleportRange, v -> EdeConfig.worldTeleportRange = v));
+            addDrawableChild(labelButton(x, y + 42, w, "T — телепорт по направлению взгляда"));
+            addDrawableChild(labelButton(x, y + 72, w, "Максимум 30 блоков · значение по умолчанию 15"));
         }
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Сохранить"), b -> {
@@ -109,7 +115,8 @@ public class EdeConfigScreen extends Screen {
         String subtitle = switch (page) {
             case 0 -> "ОСТАНОВКА ВРЕМЕНИ • SERVER COMMANDS";
             case 1 -> "ВОЗВРАТ К НУЛЮ • GREEN ARROW";
-            default -> "САНДЕВИСТАН • CYBERWARE";
+            case 2 -> "САНДЕВИСТАН • CYBERWARE";
+            default -> "THE WORLD • TELEPORT";
         };
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(subtitle), width / 2, 30, 0xFFB8C0CC);
         super.render(context, mouseX, mouseY, delta);
