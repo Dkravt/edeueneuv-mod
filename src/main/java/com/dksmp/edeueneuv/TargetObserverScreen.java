@@ -45,7 +45,7 @@ public final class TargetObserverScreen extends Screen {
         }
 
         context.drawCenteredTextWithShadow(textRenderer,
-                Text.literal("Показываются броня и предметы в обеих руках • Esc — закрыть"),
+                Text.literal("Броня и предметы в обеих руках • Esc — закрыть"),
                 center, top + 158, 0xFFB8C0CC);
         super.render(context, mouseX, mouseY, delta);
     }
@@ -54,7 +54,10 @@ public final class TargetObserverScreen extends Screen {
         context.fill(x, y, x + 24, y + 24, 0xFF303846);
         if (!stack.isEmpty()) {
             context.drawItem(stack, x + 4, y + 4);
-            context.drawStackOverlay(textRenderer, stack, x + 4, y + 4);
+            if (stack.getCount() > 1) {
+                context.drawTextWithShadow(textRenderer, Text.literal(Integer.toString(stack.getCount())),
+                        x + 14, y + 14, 0xFFFFFFFF);
+            }
         }
         context.drawTextWithShadow(textRenderer, Text.literal(label), x + 30, y + 7, 0xFFE3E7ED);
         if (stack.isEmpty()) {
