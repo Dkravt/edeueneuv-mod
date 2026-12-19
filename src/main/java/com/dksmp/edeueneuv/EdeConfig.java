@@ -23,6 +23,9 @@ public final class EdeConfig {
     public static boolean timeStopVisuals = true;
     public static boolean timeStopClockSound = true;
     public static int timeStopVisualIntensity = 70;
+    /** HUD coordinates normalized to the available screen area (0..1000). */
+    public static int timeStopHudX = 500;
+    public static int timeStopHudY = 10;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static class Data {
@@ -30,9 +33,11 @@ public final class EdeConfig {
         boolean realArrowCam = true, passiveDodge = true, showSandevistanModel = true;
         int sandevistanHudX = 8, rewindUses = 0;
         int timeStopDuration = 10, timeStopVisualIntensity = 70;
+        int timeStopHudX = 500, timeStopHudY = 10;
         boolean timeStopAutoCommands = true, timeStopVisuals = true, timeStopClockSound = true;
     }
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("edeueneuv.json"); }
+
     public static void load() {
         Path p = path();
         if (!Files.exists(p)) { save(); return; }
@@ -50,9 +55,12 @@ public final class EdeConfig {
                 timeStopVisuals=d.timeStopVisuals;
                 timeStopClockSound=d.timeStopClockSound;
                 timeStopVisualIntensity=clamp(d.timeStopVisualIntensity,10,100);
+                timeStopHudX=clamp(d.timeStopHudX,0,1000);
+                timeStopHudY=clamp(d.timeStopHudY,0,1000);
             }
         } catch (Exception ignored) { }
     }
+
     public static void save() {
         Data d=new Data(); d.eyeSpeed=eyeSpeed; d.eyeSeconds=eyeSeconds; d.sandMaxSpeed=sandMaxSpeed;
         d.sandGhosts=sandGhosts; d.sandTrailGhosts=sandTrailGhosts; d.realArrowCam=realArrowCam;
@@ -61,8 +69,10 @@ public final class EdeConfig {
         d.timeStopDuration=timeStopDuration; d.timeStopAutoCommands=timeStopAutoCommands;
         d.timeStopVisuals=timeStopVisuals; d.timeStopClockSound=timeStopClockSound;
         d.timeStopVisualIntensity=timeStopVisualIntensity;
+        d.timeStopHudX=timeStopHudX; d.timeStopHudY=timeStopHudY;
         try { Files.writeString(path(),GSON.toJson(d)); } catch(IOException ignored) { }
     }
+
     private static int clamp(int v,int min,int max){ return Math.max(min,Math.min(max,v)); }
     private EdeConfig() {}
 }
