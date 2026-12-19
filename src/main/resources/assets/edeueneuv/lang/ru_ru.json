@@ -4,6 +4,7 @@
   "category.edeueneuv": "EDEUENEUV",
   "key.edeueneuv.dash": "Рывок Сандевистана",
   "key.edeueneuv.cyber_control": "Контроль киберпсихоза",
+  "key.edeueneuv.target_lock": "Фиксация цели (ПКМ Shift: выбрать/снять, ЛКМ Shift+ПКМ Shift: камера)",
   "hud.edeueneuv.overheat": "ПЕРЕГРЕВ",
   "hud.edeueneuv.heat": "НАГРЕВ: %s%%",
   "hud.edeueneuv.dash": "РЫВОК: %s/2",
