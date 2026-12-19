@@ -96,7 +96,7 @@ public class EdeConfigScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context);
+        renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, 0xB8101118);
         int panelW = Math.min(360, width - 24);
         int left = width / 2 - panelW / 2;
@@ -116,7 +116,7 @@ public class EdeConfigScreen extends Screen {
     @Override
     public void close() {
         EdeConfig.save();
-        client.setScreen(parent);
+        if (client != null) client.setScreen(parent);
     }
 
     private static class ConfigSlider extends SliderWidget {
