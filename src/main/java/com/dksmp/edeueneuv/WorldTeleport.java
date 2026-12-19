@@ -48,10 +48,12 @@ public final class WorldTeleport {
         distance = Math.max(0.0, distance);
 
         Vec3d origin = player.getPos();
+        Vec3d eyeOrigin = player.getEyePos();
         Vec3d destination = null;
         // Ищем ближайшую свободную точку перед препятствием, не помещая игрока в блок.
         for (double d = distance; d >= 1.0; d -= 0.5) {
-            Vec3d candidate = origin.add(direction.multiply(d));
+            Vec3d candidate = eyeOrigin.add(direction.multiply(d))
+                    .subtract(0.0, player.getStandingEyeHeight(), 0.0);
             Box candidateBox = player.getBoundingBox().offset(candidate.subtract(origin));
             if (client.world.isSpaceEmpty(player, candidateBox)) {
                 destination = candidate;
