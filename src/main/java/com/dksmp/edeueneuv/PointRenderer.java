@@ -23,12 +23,12 @@ public final class PointRenderer {
 
     private static final Identifier WHITE = Identifier.of("edeueneuv", "textures/white.png");
 
-    /** Переливающиеся цвета обводки. */
+    /** Переливающиеся цвета обводки: чёрный → серый → белый → золотой. */
     private static final int[][] PALETTE = {
-            {255, 215, 40},   // жёлтый
-            {12, 12, 12},     // чёрный
-            {70, 225, 90},    // зелёный
-            {10, 95, 45}      // тёмно-зелёный
+            {8, 8, 8},
+            {125, 125, 125},
+            {245, 245, 245},
+            {235, 185, 55}
     };
 
     public static void register() {
@@ -144,7 +144,7 @@ public final class PointRenderer {
         Matrix4f m = matrices.peek().getPositionMatrix();
 
         // деревянная рама: основание, крышка и четыре стойки
-        Models.box(b, m, -0.30f, 0.00f, -0.30f, 0.30f, 0.07f, 0.30f, 120, 78, 40, 255, false);
+        Models.box(b, m, -0.30f, 0.00f, -0.30f, 0.30f, 0.07f, 0.30f, 135, 135, 135, 255, false);
         Models.box(b, m, -0.30f, 1.13f, -0.30f, 0.30f, 1.20f, 0.30f, 120, 78, 40, 255, false);
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
@@ -227,8 +227,11 @@ public final class PointRenderer {
         for (int k = 0; k < count; k++) {
             int idx = Math.min(show - 1, from + (int) (k * step));
             ClientState.PathSample s = path.get(idx);
-            // тёмно-зелёные призраки: путь, который ты прошёл от точки
-            Models.drawGhost(b, matrices, cam, s.pos(), s.bodyYaw(), idx * 0.5f, 20, 115, 55, alpha);
+            // Призраки пути чередуются: серый, белый, серый, белый.
+            boolean whiteGhost = (k & 1) == 1;
+            int shade = whiteGhost ? 245 : 145;
+            Models.drawGhost(b, matrices, cam, s.pos(), s.bodyYaw(), idx * 0.5f,
+                    shade, shade, shade, alpha);
         }
     }
 
