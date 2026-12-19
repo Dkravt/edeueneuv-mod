@@ -1,24 +1,28 @@
 package com.dksmp.edeueneuv;
 
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import org.lwjgl.glfw.GLFW;
 
-/** Локальная фиксация цели: багровая обводка сквозь стены и отдельное слежение камерой. */
+/** Фиксация цели и локальное наблюдение за её перспективой/экипировкой. */
 public final class TargetLock {
     private static KeyBinding targetKey;
     private static Entity target;
     private static boolean cameraLocked;
+
+    public record CameraPose(Vec3d pos, float yaw, float pitch) {}
 
     public static void registerKey() {
         targetKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -31,6 +35,12 @@ public final class TargetLock {
                 || client.world == null || target.getWorld() != client.world)) {
             clear(client);
         }
+
+        // E открывает собственное окно наблюдения, только пока камера привязана к цели.
+        if (cameraLocked && client.currentScreen == null && client.options.inventoryKey.wasPressed()) {
+            client.setScreen(new TargetObserverScreen(target));
+        }
+
         if (targetKey == null) return;
         while (targetKey.wasPressed()) {
             if (client.player == null || client.world == null || client.currentScreen != null
@@ -42,11 +52,14 @@ public final class TargetLock {
             if (cameraModifier) {
                 if (target == null) {
                     selectCrosshairTarget(client);
-                    if (target != null) cameraLocked = true;
+                    if (target != null) {
+                        cameraLocked = true;
+                        client.player.sendMessage(Text.literal("Наблюдение за целью включено"), true);
+                    }
                 } else {
                     cameraLocked = !cameraLocked;
                     client.player.sendMessage(Text.literal(cameraLocked
-                            ? "Слежение камерой включено" : "Слежение камерой выключено"), true);
+                            ? "Наблюдение за целью включено" : "Наблюдение за целью выключено"), true);
                 }
             } else if (target != null) {
                 clear(client);
@@ -85,6 +98,32 @@ public final class TargetLock {
         return cameraLocked && target != null;
     }
 
+    /** Камера использует перспективу F5: от первого лица, сзади или спереди выбранной цели. */
+    public static CameraPose cameraPose(float tickDelta) {
+        if (!cameraLocked() || !(target instanceof LivingEntity living)) return null;
+
+        float yaw = target.getYaw(tickDelta);
+        float pitch = target.getPitch(tickDelta);
+        Vec3d eye = target.getLerpedPos(tickDelta)
+                .add(0.0, living.getStandingEyeHeight() - 0.08, 0.0);
+        Perspective perspective = MinecraftClient.getInstance().options.getPerspective();
+
+        if (perspective == Perspective.FIRST_PERSON) {
+            return new CameraPose(eye, yaw, pitch);
+        }
+
+        Vec3d forward = Vec3d.fromPolar(pitch, yaw);
+        if (perspective == Perspective.THIRD_PERSON_FRONT) {
+            return new CameraPose(eye.add(forward.multiply(3.2)), yaw + 180.0f, -pitch);
+        }
+        return new CameraPose(eye.subtract(forward.multiply(3.2)), yaw, pitch);
+    }
+
+    public static boolean isThirdPersonView() {
+        return cameraLocked()
+                && MinecraftClient.getInstance().options.getPerspective() != Perspective.FIRST_PERSON;
+    }
+
     public static void clear(MinecraftClient client) {
         if (target != null && client.player != null) {
             client.player.sendMessage(Text.literal("Фиксация цели отключена"), true);
@@ -96,18 +135,6 @@ public final class TargetLock {
     public static void reset() {
         target = null;
         cameraLocked = false;
-    }
-
-    /** Вычисляет поворот камеры к верхней части модели цели, не меняя поворот игрока. */
-    public static float[] cameraRotation(Vec3d cameraPos, float tickDelta) {
-        if (!cameraLocked() || target == null) return null;
-        Vec3d targetPos = target.getLerpedPos(tickDelta)
-                .add(0.0, target.getStandingEyeHeight() * 0.85, 0.0);
-        Vec3d delta = targetPos.subtract(cameraPos);
-        double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
-        float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
-        float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, horizontal));
-        return new float[]{yaw, pitch};
     }
 
     private TargetLock() {}
