@@ -4,6 +4,7 @@
   "category.edeueneuv": "EDEUENEUV",
   "key.edeueneuv.dash": "Sandevistan Dash",
   "key.edeueneuv.cyber_control": "Cyberpsychosis Control",
+  "key.edeueneuv.target_lock": "Target Lock (Right Shift: select/clear, Left+Right Shift: camera)",
   "hud.edeueneuv.overheat": "OVERHEAT",
   "hud.edeueneuv.heat": "HEAT: %s%%",
   "hud.edeueneuv.dash": "DASH: %s/2",
