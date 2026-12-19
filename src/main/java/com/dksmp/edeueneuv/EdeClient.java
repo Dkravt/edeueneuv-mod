@@ -53,6 +53,7 @@ public class EdeClient implements ClientModInitializer {
                 "key.edeueneuv.skill1", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.edeueneuv"));
 
         Sandevistan.registerKey();
+        TargetLock.registerKey();
 
         ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(EdeClient::onTick);
@@ -60,6 +61,7 @@ public class EdeClient implements ClientModInitializer {
             ClientState.reset();
             EyeArrow.reset();
             Sandevistan.reset();
+            TargetLock.reset();
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
@@ -85,8 +87,11 @@ public class EdeClient implements ClientModInitializer {
             ClientState.reset();
             EyeArrow.reset();
             Sandevistan.reset();
+            TargetLock.reset();
             return;
         }
+
+        TargetLock.tick(client);
 
         if (ClientState.flashTicks > 0) ClientState.flashTicks--;
 
@@ -290,7 +295,7 @@ public class EdeClient implements ClientModInitializer {
         int w = ctx.getScaledWindowWidth();
         int h = ctx.getScaledWindowHeight();
 
-        // Секунда тёмно-зелёной обводки по краям экрана при возврате
+        // Секунда тёмно-зелёной обводки экрана при возврате
         if (ClientState.flashTicks > 0) {
             Hud.edgeStrips(ctx, w, h, 0x0A5F2D, ClientState.flashTicks / (float) FLASH_TICKS);
         }
