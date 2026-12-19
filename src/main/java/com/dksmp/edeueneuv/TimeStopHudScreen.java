@@ -94,7 +94,7 @@ public final class TimeStopHudScreen extends Screen {
         context.fill(x, y + PANEL_H - 1, x + PANEL_W, y + PANEL_H, 0xFFFFD45A);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("THE WORLD"),
                 x + PANEL_W / 2, y + 5, 0xFFFFD76A);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("10.0s"),
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal(String.format(java.util.Locale.ROOT, "%.1fs", EdeConfig.timeStopDuration * 1.0)),
                 x + PANEL_W / 2, y + 17, 0xFFFFF0C0);
 
         context.drawCenteredTextWithShadow(textRenderer,
