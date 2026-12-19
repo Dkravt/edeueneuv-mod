@@ -19,27 +19,21 @@ import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * EDEUENEUV: целиком клиентский мод (серверная часть не нужна, работает на Aternos и в одиночке).
+ * EDEUENEUV: целиком клиентский мод.
  *
- * Скилл 1 "Возврат к нулю":
- *  - Shift+X: поставить точку на блоке, на котором стоишь (обводка с переливами и песочные часы).
- *  - Путь от точки запоминается. X: пройти этот путь обратно задом наперёд на двойной скорости.
- *  - Если здоровья меньше 3, очень быстро пробегаешь путь назад к часам, точка сгорает.
- * Пассивный скилл: зелёная стрела-глаз (см. EyeArrow).
+ * Скилл 1 "Возврат к нулю": точка, запись пути и возврат по нему.
+ * Пассивный скилл: зелёная стрела-глаз.
+ * Скилл 2: Сандевистан.
+ * Скилл 3: клиентская визуальная остановка времени (G, 7 секунд).
  */
 public class EdeClient implements ClientModInitializer {
 
     private static final int MAX_PATH = 12000;
-    /** Если здоровья меньше этого, возврат к точке. */
     private static final float HP_LIMIT = 3.0f;
-    /** Шагов пути за тик: X = двойная скорость, здоровье = очень быстро. */
     private static final int NORMAL_STEPS = 2;
     private static final int EMERGENCY_STEPS = 30;
-    /** Как часто в быстром возврате отправляем промежуточные пакеты (каждые N шагов, это ~3 блока). */
     private static final int PACKET_EVERY = 15;
-    /** Скачок позиции больше этого за тик считается телепортом: путь начинается заново. */
     private static final double JUMP_LIMIT = 8.0;
-    /** Сколько тиков горит тёмно-зелёная обводка экрана при возврате (секунда). */
     private static final int FLASH_TICKS = 20;
 
     private static KeyBinding skillKey;
@@ -48,12 +42,12 @@ public class EdeClient implements ClientModInitializer {
     public void onInitializeClient() {
         EdeConfig.load();
 
-        // X: возврат по пути. Shift+X: поставить точку. (меняется в настройках управления)
         skillKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill1", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.edeueneuv"));
 
         Sandevistan.registerKey();
         TargetLock.registerKey();
+        TimeStop.registerKey();
 
         ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(EdeClient::onTick);
@@ -62,6 +56,7 @@ public class EdeClient implements ClientModInitializer {
             EyeArrow.reset();
             Sandevistan.reset();
             TargetLock.reset();
+            TimeStop.reset();
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
@@ -79,8 +74,6 @@ public class EdeClient implements ClientModInitializer {
         player.sendMessage(Text.literal(text), true);
     }
 
-    // ===================== КАЖДЫЙ ТИК =====================
-
     private static void onTick(MinecraftClient client) {
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
@@ -88,10 +81,12 @@ public class EdeClient implements ClientModInitializer {
             EyeArrow.reset();
             Sandevistan.reset();
             TargetLock.reset();
+            TimeStop.reset();
             return;
         }
 
         TargetLock.tick(client);
+        TimeStop.tick(client);
 
         if (ClientState.flashTicks > 0) ClientState.flashTicks--;
 
@@ -102,7 +97,6 @@ public class EdeClient implements ClientModInitializer {
         boolean sameDimension = ClientState.hasPoint
                 && client.world.getRegistryKey().getValue().toString().equals(ClientState.dimension);
 
-        // Ушёл в другое измерение во время возврата: прерываем
         if (ClientState.rewinding && !sameDimension) {
             finishRewind(player, false);
         }
@@ -114,7 +108,6 @@ public class EdeClient implements ClientModInitializer {
                 recordPath(player);
             }
 
-            // Здоровье меньше 3: быстро возвращаемся к точке
             if (!ClientState.rewinding) {
                 float hp = player.getHealth();
                 if (hp >= HP_LIMIT) {
@@ -129,13 +122,8 @@ public class EdeClient implements ClientModInitializer {
             }
         }
 
-        // Пассивный скилл: зелёная стрела
         EyeArrow.tick(client, player);
-
-        // Скилл 2: Сандевистан
         Sandevistan.endTick(client, player);
-
-        // Пассивка: уворот от летящих снарядов
         PassiveDodge.tick(client, player);
     }
 
@@ -149,24 +137,22 @@ public class EdeClient implements ClientModInitializer {
 
         if (!ClientState.hasPoint) return;
         if (startRewind(player, false)) {
-            // Звук: обычно звук 4, а на каждый 30-й возврат ss1 или ss2 (50 на 50)
             EdeConfig.rewindUses++;
             EdeConfig.save();
             EdeSounds.play(client, EdeConfig.rewindUses % 30 == 0 ? EdeSounds.random30() : EdeSounds.REWIND);
-            ClientState.flashTicks = FLASH_TICKS; // секунда тёмно-зелёной обводки по краям экрана
+            ClientState.flashTicks = FLASH_TICKS;
         }
     }
 
-    /** Пишем путь от точки: новый шаг только когда сдвинулись. */
     private static void recordPath(ClientPlayerEntity player) {
         Vec3d pos = player.getPos();
         ClientState.PathSample last = ClientState.path.isEmpty()
                 ? null : ClientState.path.get(ClientState.path.size() - 1);
         if (last != null) {
             double dist = last.pos().distanceTo(pos);
-            if (dist * dist < 0.01) return; // стоим на месте
+            if (dist * dist < 0.01) return;
             if (dist > JUMP_LIMIT) {
-                ClientState.pathStart = ClientState.path.size(); // телепорт: путь начинается заново
+                ClientState.pathStart = ClientState.path.size();
             }
         }
         ClientState.path.add(new ClientState.PathSample(pos, player.bodyYaw, player.getYaw(), player.getPitch()));
@@ -175,8 +161,6 @@ public class EdeClient implements ClientModInitializer {
             ClientState.pathStart = Math.max(0, ClientState.pathStart - 1);
         }
     }
-
-    // ===================== ТОЧКА И ВОЗВРАТ =====================
 
     private static void setPoint(MinecraftClient client, ClientPlayerEntity player) {
         BlockPos below = BlockPos.ofFloored(player.getX(), player.getY() - 0.1, player.getZ());
@@ -195,7 +179,7 @@ public class EdeClient implements ClientModInitializer {
         ClientState.showIndex = 0;
         ClientState.armed = player.getHealth() >= HP_LIMIT;
 
-        EdeSounds.play(client, EdeSounds.POINT); // звук, когда ставишь часы
+        EdeSounds.play(client, EdeSounds.POINT);
         msg(player, "Точка возврата установлена");
     }
 
@@ -211,7 +195,6 @@ public class EdeClient implements ClientModInitializer {
         ClientState.rewindShown = true;
         ClientState.showIndex = ClientState.path.size();
 
-        // Пока ведём тебя по пути, кнопки движения не работают
         ClientState.savedInput = player.input;
         player.input = new Input();
         player.setNoGravity(true);
@@ -227,7 +210,6 @@ public class EdeClient implements ClientModInitializer {
         for (int i = 0; i < steps && ClientState.rewindIndex > ClientState.pathStart; i++) {
             ClientState.rewindIndex--;
             last = ClientState.path.get(ClientState.rewindIndex);
-            // В быстром возврате отправляем серверу промежуточные точки пути, чтобы он принимал перемещение
             if (ClientState.emergency && i % PACKET_EVERY == PACKET_EVERY - 1
                     && ClientState.rewindIndex > ClientState.pathStart) {
                 sendMove(client, last);
@@ -275,18 +257,14 @@ public class EdeClient implements ClientModInitializer {
 
         if (reached && fullPath) {
             if (fromEmergency) {
-                // Точка сгорает
                 ClientState.hasPoint = false;
                 msg(player, "Возврат к нулю: ты вернулся к песочным часам");
             }
-            // По кнопке X точка остаётся, путь начинается заново (запись пойдёт со следующего тика)
         } else {
             ClientState.armed = false;
             msg(player, "Путь прервался: до точки не дойти");
         }
     }
-
-    // ===================== ЭКРАН =====================
 
     private static void onHud(DrawContext ctx) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -295,12 +273,12 @@ public class EdeClient implements ClientModInitializer {
         int w = ctx.getScaledWindowWidth();
         int h = ctx.getScaledWindowHeight();
 
-        // Секунда тёмно-зелёной обводки экрана при возврате
         if (ClientState.flashTicks > 0) {
             Hud.edgeStrips(ctx, w, h, 0x0A5F2D, ClientState.flashTicks / (float) FLASH_TICKS);
         }
 
         Sandevistan.drawHud(ctx, client, w, h);
         EyeArrow.drawHud(ctx, client, w, h);
+        TimeStop.drawHud(ctx, client, w);
     }
 }
