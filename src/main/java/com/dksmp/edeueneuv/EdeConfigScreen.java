@@ -56,8 +56,7 @@ public class EdeConfigScreen extends Screen {
                     EdeConfig.sandTrailGhosts, v -> EdeConfig.sandTrailGhosts = v));
             addDrawableChild(new ConfigSlider(x, y + 76, w, "Копий пассивного уклонения", 4, 20,
                     EdeConfig.sandGhosts, v -> EdeConfig.sandGhosts = v));
-            addDrawableChild(toggle(x, y + 120, w, "Пассивный уворот", EdeConfig.passiveDodge,
-                    v -> EdeConfig.passiveDodge = v));
+            addDrawableChild(labelButton(x, y + 120, w, "H — включить / выключить автоуклонение"));
             addDrawableChild(toggle(x, y + 150, w, "Камера от лица стрелы", EdeConfig.realArrowCam,
                     v -> EdeConfig.realArrowCam = v));
             addDrawableChild(toggle(x, y + 180, w, "3D-модель Сандевистана", EdeConfig.showSandevistanModel,

@@ -129,6 +129,8 @@ public final class PassiveDodge {
         int hurt = player.hurtTime;
         boolean gotHit = hurt > lastHurtTime;
         lastHurtTime = hurt;
+        if (gotHit && active) eyeFlashTicks = 3;
+        if (!active) return;
 
         if (cooldown > 0) {
             cooldown--;
@@ -198,14 +200,12 @@ public final class PassiveDodge {
 
         for (double dist : new double[]{1.7 + RNG.nextDouble() * 0.7, 1.3}) {
             for (Vec3d dir : options) {
-                // "flat" смотрит туда, куда летит снаряд: "назад" от стрелы значит по её же направлению отскок вперёд,
-                // поэтому диагональ берём против полёта, чтобы уходить от линии выстрела
                 Vec3d target = player.getPos().add(dir.multiply(dist));
-                if (teleport(client, player, target, null)) {
-                    return true;
-                }
+                if (teleport(client, player, target, null)) return true;
             }
         }
+        // Если безопасного бокового шага нет, пробуем оказаться за спиной владельца снаряда.
+        if (proj.getOwner() instanceof LivingEntity owner && teleportBehind(client, player, owner)) return true;
         return false;
     }
 
@@ -272,8 +272,9 @@ public final class PassiveDodge {
             }
         }
 
-        // Голубой след на месте, откуда ушёл
+        // След на месте, откуда ушёл, и звук успешного уклонения.
         Sandevistan.addDodgeGhost(start, player.bodyYaw);
+        EdeSounds.playDodgeStep(client);
         return true;
     }
 
