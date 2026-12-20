@@ -15,7 +15,7 @@ public final class EdeSounds {
     public static final SoundEvent REWIND = SoundEvent.of(Identifier.of("edeueneuv", "rewind"));
     public static final SoundEvent REWIND_A = SoundEvent.of(Identifier.of("edeueneuv", "rewind_a"));
     public static final SoundEvent REWIND_B = SoundEvent.of(Identifier.of("edeueneuv", "rewind_b"));
-    private static final SoundEvent TIME_TICK = SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
+    private static final SoundEvent DODGE_ON = SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE;\n    private static final SoundEvent DODGE_STEP = SoundEvents.ENTITY_ENDER_DRAGON_FLAP;\n    private static final SoundEvent TIME_TICK = SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
     private static final SoundEvent TIME_BREAK = SoundEvents.BLOCK_GLASS_BREAK;
 
     private static final java.util.Random RNG = new java.util.Random();
@@ -39,7 +39,7 @@ public final class EdeSounds {
         client.getSoundManager().play(PositionedSoundInstance.master(sound, volume, pitch));
     }
 
-    public static void playSandevistanOn(MinecraftClient client) {
+    public static void playDodgeOn(MinecraftClient client) {\n        play(client, DODGE_ON, 0.85f, 1.0f);\n    }\n\n    public static void playDodgeStep(MinecraftClient client) {\n        play(client, DODGE_STEP, 0.55f, 1.15f);\n    }\n\n    public static void playSandevistanOn(MinecraftClient client) {
         play(client, ON, 0.82f, 1.12f);
     }
 

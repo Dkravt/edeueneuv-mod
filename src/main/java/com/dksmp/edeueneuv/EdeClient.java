@@ -36,7 +36,7 @@ public class EdeClient implements ClientModInitializer {
     private static final double JUMP_LIMIT = 8.0;
     private static final int FLASH_TICKS = 20;
 
-    private static KeyBinding skillKey;
+    private static KeyBinding skillKey;\n    private static KeyBinding dodgeKey;
 
     @Override
     public void onInitializeClient() {
@@ -45,7 +45,7 @@ public class EdeClient implements ClientModInitializer {
         skillKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill1", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.edeueneuv"));
 
-        Sandevistan.registerKey();
+        dodgeKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(\n                "key.edeueneuv.dodge", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.edeueneuv"));\n\n        Sandevistan.registerKey();
         WorldTeleport.registerKey();
         TargetLock.registerKey();
         TimeStop.registerKey();
@@ -57,7 +57,7 @@ public class EdeClient implements ClientModInitializer {
             EyeArrow.reset();
             Sandevistan.reset();
             TargetLock.reset();
-            TimeStop.onDisconnect(client);
+            TimeStop.onDisconnect(client);\n            PassiveDodge.reset();
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
@@ -127,7 +127,7 @@ public class EdeClient implements ClientModInitializer {
 
         EyeArrow.tick(client, player);
         Sandevistan.endTick(client, player);
-        PassiveDodge.tick(client, player);
+        PassiveDodge.tickVisuals(client, player);\n        PassiveDodge.tick(client, player);
     }
 
     private static void handleKey(MinecraftClient client, ClientPlayerEntity player) {
@@ -283,6 +283,6 @@ public class EdeClient implements ClientModInitializer {
         Sandevistan.drawHud(ctx, client, w, h);
         EyeArrow.drawHud(ctx, client, w, h);
         TimeStop.drawHud(ctx, client, w, h);
-        WorldTeleport.drawHud(ctx, client, w, h);
+        WorldTeleport.drawHud(ctx, client, w, h);\n        PassiveDodge.drawHud(ctx, w, h);
     }
 }
