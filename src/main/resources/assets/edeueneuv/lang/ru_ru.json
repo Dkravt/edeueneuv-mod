@@ -13,5 +13,9 @@
   "hud.edeueneuv.cyber_reduced": "−50%",
   "hud.edeueneuv.sandevistan_ready": "САНДЕВИСТАН // ГОТОВ",
   "hud.edeueneuv.sandevistan_timer": "САНДЕВИСТАН // %sс",
-  "key.edeueneuv.dodge": "Автоуклонение (H: включить / выключить)"
+  "key.edeueneuv.dodge": "Автоуклонение (H: включить / выключить)",
+  "key.edeueneuv.moody_record": "Moody Blues (N: запись / стоп)",
+  "key.edeueneuv.moody_pause": "Moody Blues: пауза (Space)",
+  "key.edeueneuv.moody_reverse": "Moody Blues: назад (A)",
+  "key.edeueneuv.moody_forward": "Moody Blues: вперёд ×2 (D)"
 }

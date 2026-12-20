@@ -21,10 +21,11 @@ public class EdeConfigScreen extends Screen {
         clearChildren();
         int center = width / 2;
         int tabY = 48;
-        addDrawableChild(tab("TIME STOP", center - 176, tabY, 84, 0));
-        addDrawableChild(tab("RETURN TO ZERO", center - 86, tabY, 96, 1));
-        addDrawableChild(tab("SANDEVISTAN", center + 14, tabY, 94, 2));
-        addDrawableChild(tab("THE WORLD", center + 112, tabY, 86, 3));
+        addDrawableChild(tab("TIME", center - 178, tabY, 66, 0));
+        addDrawableChild(tab("ZERO", center - 106, tabY, 66, 1));
+        addDrawableChild(tab("SAND", center - 34, tabY, 66, 2));
+        addDrawableChild(tab("WORLD", center + 38, tabY, 66, 3));
+        addDrawableChild(tab("MOODY", center + 110, tabY, 68, 4));
 
         int x = center - 145;
         int y = 91;
@@ -63,11 +64,20 @@ public class EdeConfigScreen extends Screen {
                     v -> EdeConfig.showSandevistanModel = v));
             addDrawableChild(new ConfigSlider(x, y + 220, w, "Положение HUD по X", 0, 500,
                     EdeConfig.sandevistanHudX, v -> EdeConfig.sandevistanHudX = v));
-        } else {
+        } else if (page == 3) {
             addDrawableChild(new ConfigSlider(x, y, w, "Дальность телепорта (блоки)", 1, 30,
                     EdeConfig.worldTeleportRange, v -> EdeConfig.worldTeleportRange = v));
             addDrawableChild(labelButton(x, y + 42, w, "T — телепорт по направлению взгляда"));
             addDrawableChild(labelButton(x, y + 72, w, "Максимум 30 блоков · значение по умолчанию 15"));
+        } else {
+            addDrawableChild(labelButton(x, y, w, "N — начать / остановить запись цели"));
+            addDrawableChild(labelButton(x, y + 28, w, "Shift+N — режим монтажа / заморозка"));
+            addDrawableChild(labelButton(x, y + 56, w, "Space — пауза · A — назад · D — вперёд ×2"));
+            addDrawableChild(new ConfigSlider(x, y + 100, w, "HUD Moody Blues X", 0, 1000,
+                    EdeConfig.moodyHudX, v -> EdeConfig.moodyHudX = v));
+            addDrawableChild(new ConfigSlider(x, y + 138, w, "HUD Moody Blues Y", 0, 1000,
+                    EdeConfig.moodyHudY, v -> EdeConfig.moodyHudY = v));
+            addDrawableChild(labelButton(x, y + 180, w, "Запись только в пределах загруженного мира"));
         }
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Сохранить"), b -> {
@@ -115,7 +125,8 @@ public class EdeConfigScreen extends Screen {
             case 0 -> "ОСТАНОВКА ВРЕМЕНИ • SERVER COMMANDS";
             case 1 -> "ВОЗВРАТ К НУЛЮ • GREEN ARROW";
             case 2 -> "САНДЕВИСТАН • CYBERWARE";
-            default -> "THE WORLD • TELEPORT";
+            case 3 -> "THE WORLD • TELEPORT";
+            default -> "MOODY BLUES • REPLAY";
         };
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(subtitle), width / 2, 30, 0xFFB8C0CC);
         super.render(context, mouseX, mouseY, delta);

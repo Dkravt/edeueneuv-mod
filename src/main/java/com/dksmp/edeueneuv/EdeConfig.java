@@ -27,6 +27,8 @@ public final class EdeConfig {
     public static int timeStopHudX = 500;
     public static int timeStopHudY = 10;
     public static int worldTeleportRange = 15;
+    public static int moodyHudX = 8;
+    public static int moodyHudY = 8;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static class Data {
@@ -36,6 +38,7 @@ public final class EdeConfig {
         int timeStopDuration = 10, timeStopVisualIntensity = 70;
         int timeStopHudX = 500, timeStopHudY = 10;
         int worldTeleportRange = 15;
+        int moodyHudX = 8, moodyHudY = 8;
         boolean timeStopAutoCommands = true, timeStopVisuals = true, timeStopClockSound = true;
     }
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("edeueneuv.json"); }
@@ -60,6 +63,7 @@ public final class EdeConfig {
                 timeStopHudX=clamp(d.timeStopHudX,0,1000);
                 timeStopHudY=clamp(d.timeStopHudY,0,1000);
                 worldTeleportRange=clamp(d.worldTeleportRange,1,30);
+                moodyHudX=clamp(d.moodyHudX,0,1000); moodyHudY=clamp(d.moodyHudY,0,1000);
             }
         } catch (Exception ignored) { }
     }
@@ -74,6 +78,7 @@ public final class EdeConfig {
         d.timeStopVisualIntensity=timeStopVisualIntensity;
         d.timeStopHudX=timeStopHudX; d.timeStopHudY=timeStopHudY;
         d.worldTeleportRange=worldTeleportRange;
+        d.moodyHudX=moodyHudX; d.moodyHudY=moodyHudY;
         try { Files.writeString(path(),GSON.toJson(d)); } catch(IOException ignored) { }
     }
 
