@@ -88,6 +88,7 @@ public class EdeClient implements ClientModInitializer {
             Sandevistan.reset();
             TargetLock.reset();
             TimeStop.reset();
+            PassiveDodge.reset();
             return;
         }
 
