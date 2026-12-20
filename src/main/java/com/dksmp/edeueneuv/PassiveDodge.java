@@ -192,21 +192,39 @@ public final class PassiveDodge {
         Vec3d side = new Vec3d(-flat.z, 0.0, flat.x);
 
         List<Vec3d> options = new ArrayList<>();
-        options.add(side);                                              // вбок
-        options.add(side.multiply(-1.0));                               // в другой бок
-        options.add(side.add(flat).normalize());                        // назад по диагонали
-        options.add(side.multiply(-1.0).add(flat).normalize());         // назад по диагонали в другую сторону
+        options.add(side);
+        options.add(side.multiply(-1.0));
+        options.add(flat);
+        options.add(flat.multiply(-1.0));
+        options.add(side.add(flat).normalize());
+        options.add(side.multiply(-1.0).add(flat).normalize());
+        options.add(side.add(flat.multiply(-1.0)).normalize());
+        options.add(side.multiply(-1.0).add(flat.multiply(-1.0)).normalize());
         Collections.shuffle(options, RNG);
 
-        for (double dist : new double[]{1.7 + RNG.nextDouble() * 0.7, 1.3}) {
+        for (double dist : new double[]{1.8 + RNG.nextDouble() * 0.6, 1.3, 2.2}) {
             for (Vec3d dir : options) {
                 Vec3d target = player.getPos().add(dir.multiply(dist));
-                if (teleport(client, player, target, null)) return true;
+                if (isSafeLanding(player, proj, target) && teleport(client, player, target, null)) return true;
             }
         }
         // Если безопасного бокового шага нет, пробуем оказаться за спиной владельца снаряда.
         if (proj.getOwner() instanceof LivingEntity owner && teleportBehind(client, player, owner)) return true;
         return false;
+    }
+
+    /** Проверяем, что прогнозируемая траектория снаряда не пересекает новый хитбокс игрока. */
+    private static boolean isSafeLanding(ClientPlayerEntity player, ProjectileEntity projectile, Vec3d target) {
+        Box landing = player.getBoundingBox().offset(target.subtract(player.getPos())).expand(0.2);
+        Vec3d pos = projectile.getPos();
+        Vec3d velocity = projectile.getVelocity();
+        boolean noGravity = projectile.hasNoGravity();
+        for (int tick = 0; tick < 8; tick++) {
+            pos = pos.add(velocity);
+            if (landing.contains(pos)) return false;
+            velocity = velocity.multiply(0.99).add(0.0, noGravity ? 0.0 : -0.05, 0.0);
+        }
+        return true;
     }
 
     // ===================== БЛИЖНИЙ БОЙ =====================
