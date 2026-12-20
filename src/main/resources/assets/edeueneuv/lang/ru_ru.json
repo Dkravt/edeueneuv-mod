@@ -4,7 +4,7 @@
   "key.edeueneuv.time_stop": "Остановка времени (G: включить / выключить)",
   "category.edeueneuv": "EDEUENEUV",
   "key.edeueneuv.world_teleport": "The World TP (T: телепорт по взгляду)",
-  "key.edeueneuv.cyber_control": "Контроль киберпсихоза",
+  "key.edeueneuv.cyber_control": "Контроль киберпсихоза (J)",
   "key.edeueneuv.target_lock": "Фиксация цели (ПКМ Shift: выбрать/снять, ЛКМ Shift+ПКМ Shift: камера)",
   "hud.edeueneuv.overheat": "ПЕРЕГРЕВ",
   "hud.edeueneuv.heat": "НАГРЕВ: %s%%",
@@ -12,5 +12,6 @@
   "hud.edeueneuv.cyber_cooldown": "КИБЕРПСИХОЗ: %s/3 · H: %sс",
   "hud.edeueneuv.cyber_reduced": "−50%",
   "hud.edeueneuv.sandevistan_ready": "САНДЕВИСТАН // ГОТОВ",
-  "hud.edeueneuv.sandevistan_timer": "САНДЕВИСТАН // %sс"
+  "hud.edeueneuv.sandevistan_timer": "САНДЕВИСТАН // %sс",
+  "key.edeueneuv.dodge": "Автоуклонение (H: включить / выключить)"
 }

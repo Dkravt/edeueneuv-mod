@@ -188,7 +188,7 @@ public final class Sandevistan {
         key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.edeueneuv"));
         cyberKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.edeueneuv.cyber_control", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.edeueneuv"));
+                "key.edeueneuv.cyber_control", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.edeueneuv"));
         irritationKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.irritation", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.edeueneuv"));
     }
