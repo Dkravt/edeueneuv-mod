@@ -17,14 +17,12 @@ public final class EdeSounds {
     public static final SoundEvent REWIND_B = SoundEvent.of(Identifier.of("edeueneuv", "rewind_b"));
     private static final SoundEvent DODGE_ON = SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE;
     private static final SoundEvent DODGE_STEP = SoundEvents.ENTITY_ENDER_DRAGON_FLAP;
+    public static final SoundEvent TIME_START = SoundEvent.of(Identifier.of("edeueneuv", "time_stop_start"));
+    public static final SoundEvent TIME_END = SoundEvent.of(Identifier.of("edeueneuv", "time_stop_end"));
     private static final SoundEvent TIME_TICK = SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
     private static final SoundEvent TIME_BREAK = SoundEvents.BLOCK_GLASS_BREAK;
 
     private static final java.util.Random RNG = new java.util.Random();
-    private static final float[] TIME_PITCHES = {0.92f, 0.76f, 0.58f, 0.38f};
-    private static final int[] TIME_INTERVALS = {5, 7, 10, 13};
-    private static int timeStopStage = -1;
-    private static int timeStopDelay = 0;
     private static int teleportStage = -1;
     private static int teleportDelay = 0;
 
@@ -64,26 +62,19 @@ public final class EdeSounds {
         play(client, TIME_TICK, 0.95f, 1.0f);
     }
 
-    /** A short clock sequence that progressively slows, then ends with a glass-like snap. */
+    /** Plays the user's supplied Time Stop activation recording. */
     public static void startTimeStop(MinecraftClient client) {
         cancelTimeStopSequence();
-        play(client, TIME_TICK, 0.82f, 1.12f);
-        timeStopStage = 0;
-        timeStopDelay = 4;
+        if (EdeConfig.timeStopClockSound) play(client, TIME_START, 1.0f, 1.0f);
+    }
+
+    /** Plays the user's supplied Time Stop ending recording. */
+    public static void endTimeStop(MinecraftClient client) {
+        cancelTimeStopSequence();
+        if (EdeConfig.timeStopClockSound) play(client, TIME_END, 1.0f, 1.0f);
     }
 
     public static void tick(MinecraftClient client) {
-        if (timeStopStage >= 0 && --timeStopDelay <= 0) {
-            if (timeStopStage < TIME_PITCHES.length) {
-                play(client, TIME_TICK, 0.9f, TIME_PITCHES[timeStopStage]);
-                timeStopDelay = TIME_INTERVALS[timeStopStage];
-                timeStopStage++;
-            } else {
-                play(client, TIME_BREAK, 0.9f, 0.72f);
-                timeStopStage = -1;
-                timeStopDelay = 0;
-            }
-        }
         if (teleportStage >= 0 && --teleportDelay <= 0) {
             if (teleportStage == 0) {
                 play(client, TIME_TICK, 0.78f, 0.58f);
@@ -98,8 +89,6 @@ public final class EdeSounds {
     }
 
     public static void cancelTimeStopSequence() {
-        timeStopStage = -1;
-        timeStopDelay = 0;
         teleportStage = -1;
         teleportDelay = 0;
     }

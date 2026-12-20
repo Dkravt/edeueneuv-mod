@@ -109,7 +109,7 @@ public final class TimeStop {
             }
         }
 
-        EdeSounds.cancelTimeStopSequence();
+        EdeSounds.endTimeStop(client);
         serverFreezeRequested = false;
         AFFECTED_PLAYERS.clear();
         SNAPSHOTS.clear();

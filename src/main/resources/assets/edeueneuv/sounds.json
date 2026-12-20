@@ -18,5 +18,21 @@
     "sounds": [
       "edeueneuv:rewind_b"
     ]
+  },
+  "time_stop_start": {
+    "sounds": [
+      {
+        "name": "edeueneuv:time_stop_start",
+        "stream": true
+      }
+    ]
+  },
+  "time_stop_end": {
+    "sounds": [
+      {
+        "name": "edeueneuv:time_stop_end",
+        "stream": true
+      }
+    ]
   }
 }
