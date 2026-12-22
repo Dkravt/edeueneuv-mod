@@ -53,7 +53,7 @@ public class EdeClient implements ClientModInitializer {
         WorldTeleport.registerKey();
         TargetLock.registerKey();
         TimeStop.registerKey();
-        MoodyBlues.registerKeys();
+        Clairvoyance.registerKey();
 
         ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(EdeClient::onTick);
@@ -64,13 +64,13 @@ public class EdeClient implements ClientModInitializer {
             TargetLock.reset();
             TimeStop.onDisconnect(client);
             PassiveDodge.reset();
-            MoodyBlues.reset();
+            Clairvoyance.reset();
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
         EyeRenderer.register();
         SandRenderer.register();
-        MoodyRenderer.register();
+        Clairvoyance.registerRenderer();
     }
 
     private static boolean isShiftDown(MinecraftClient client) {
@@ -100,7 +100,7 @@ public class EdeClient implements ClientModInitializer {
         TargetLock.tick(client);
         TimeStop.tick(client);
         WorldTeleport.tick(client);
-        MoodyBlues.tick(client);
+        Clairvoyance.tick(client);
 
         while (dodgeKey != null && dodgeKey.wasPressed()) {
             PassiveDodge.toggle(client, player);
@@ -301,6 +301,6 @@ public class EdeClient implements ClientModInitializer {
         TimeStop.drawHud(ctx, client, w, h);
         WorldTeleport.drawHud(ctx, client, w, h);
         PassiveDodge.drawHud(ctx, w, h);
-        MoodyBlues.drawHud(ctx, client, w, h);
+
     }
 }
