@@ -249,71 +249,111 @@ public final class Clairvoyance {
     public static final class ClairvoyanceScreen extends Screen {
         private TextFieldWidget search;
         private List<Entry> visible = List.of();
-        private static final int ROW_X = 34, ROW_Y = 126, ROW_H = 20;
+        private static final int ROW_H = 23;
+        private int scrollOffset = 0;
         protected ClairvoyanceScreen() { super(Text.literal("ЯСНОВИДЕНИЕ")); }
 
         @Override protected void init() {
             clearChildren();
             int center = width / 2;
+            int panelWidth = Math.min(420, width - 24);
+            int innerLeft = center - panelWidth / 2 + 12;
+            int innerWidth = panelWidth - 24;
+            int tabWidth = (innerWidth - 12) / 4;
             addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal("БЛОКИ"), b -> setCategory(Category.BLOCKS))
-                    .dimensions(center - 154, 52, 74, 20).build());
+                    .dimensions(innerLeft, 48, tabWidth, 22).build());
             addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal("МОБЫ"), b -> setCategory(Category.MOBS))
-                    .dimensions(center - 76, 52, 74, 20).build());
+                    .dimensions(innerLeft + tabWidth + 4, 48, tabWidth, 22).build());
             addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal("ПРЕДМЕТЫ"), b -> setCategory(Category.ITEMS))
-                    .dimensions(center + 2, 52, 74, 20).build());
+                    .dimensions(innerLeft + (tabWidth + 4) * 2, 48, tabWidth, 22).build());
             addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal("ИГРОКИ"), b -> setCategory(Category.PLAYERS))
-                    .dimensions(center + 80, 52, 74, 20).build());
-            search = new TextFieldWidget(textRenderer, center - 154, 82, 308, 20, Text.literal("Поиск"));
+                    .dimensions(innerLeft + (tabWidth + 4) * 3, 48, tabWidth, 22).build());
+            search = new TextFieldWidget(textRenderer, innerLeft, 82, innerWidth, 22, Text.literal("Поиск"));
             search.setMaxLength(64);
             search.setText(query);
             search.setPlaceholder(Text.literal("Поиск блока, моба, предмета или ника..."));
-            search.setChangedListener(v -> query = v);
+            search.setChangedListener(v -> { query = v; scrollOffset = 0; });
             addDrawableChild(search);
             addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal("СБРОСИТЬ ЦЕЛЬ"), b -> {
                 selectedId = ""; selectedName = ""; scan(MinecraftClient.getInstance());
-            }).dimensions(center - 154, height - 38, 150, 20).build());
+            }).dimensions(center - 154, height - 34, 150, 22).build());
             addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal("ЗАКРЫТЬ"), b -> close())
-                    .dimensions(center + 4, height - 38, 150, 20).build());
+                    .dimensions(center + 4, height - 34, 150, 22).build());
         }
 
         private void setCategory(Category next) {
-            category = next; selectedId = ""; selectedName = ""; init();
+            category = next; selectedId = ""; selectedName = ""; scrollOffset = 0; init();
         }
 
+        private int panelLeft() { return width / 2 - Math.min(210, (width - 24) / 2); }
+        private int listTop() { return 116; }
+        private int listBottom() { return height - 76; }
+        private int visibleRows() { return Math.max(1, (listBottom() - listTop()) / ROW_H); }
+
         @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-            renderBackground(ctx, mouseX, mouseY, delta);
-            int left = width / 2 - 170, top = 24;
-            ctx.fill(left, top, left + 340, height - 20, 0xE5101118);
-            ctx.fill(left, top, left + 340, top + 2, 0xFFE33B56);
+            // Fully opaque backdrop: no blur and no transparent panel.
+            ctx.fill(0, 0, width, height, 0xFF090B10);
+            int left = panelLeft();
+            int right = width - left;
+            int bottom = height - 16;
+            ctx.fill(left, 18, right, bottom, 0xFF171A22);
+            ctx.fill(left, 18, right, 22, 0xFFE33B56);
+            ctx.fill(left, 22, left + 4, bottom, 0xFF7E2638);
+            ctx.fill(right - 4, 22, right, bottom, 0xFF7E2638);
+            ctx.fill(left + 8, 28, right - 8, 44, 0xFF252A35);
             ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, 32, 0xFFFFD4D9);
-            ctx.drawText(textRenderer, Text.literal("Найдено в загруженной области · ближайшие 3 подсвечиваются"),
-                    left + 16, 108, 0xFFB9BEC8, false);
+            ctx.drawText(textRenderer, Text.literal("ПОИСК ЦЕЛИ"), left + 14, 72, 0xFFFF687E, false);
+            ctx.drawText(textRenderer, Text.literal("СПИСОК НАЙДЕННЫХ ЦЕЛЕЙ"), left + 14, 108, 0xFFFF687E, false);
+            ctx.fill(left + 10, listTop() - 4, right - 10, listBottom(), 0xFF0D1017);
             visible = entries(MinecraftClient.getInstance());
-            int row = 0;
-            for (Entry e : visible) {
-                if (row >= 8) break;
-                int y = ROW_Y + row * ROW_H;
+            int rows = visibleRows();
+            int maxOffset = Math.max(0, visible.size() - rows);
+            scrollOffset = Math.min(scrollOffset, maxOffset);
+            for (int row = 0; row < rows; row++) {
+                int index = scrollOffset + row;
+                if (index >= visible.size()) break;
+                Entry e = visible.get(index);
+                int y = listTop() + row * ROW_H;
                 boolean active = e.id.equals(selectedId);
-                ctx.fill(left + 12, y - 2, left + 328, y + 16, active ? 0xFF4A202A : 0xFF20232B);
-                ctx.drawText(textRenderer, Text.literal(e.name), left + 20, y + 2,
-                        active ? 0xFFFFB6C0 : 0xFFE0E2E8, false);
-                row++;
+                boolean hovered = mouseX >= left + 12 && mouseX <= right - 12
+                        && mouseY >= y && mouseY < y + ROW_H - 2;
+                int bg = active ? 0xFF672536 : hovered ? 0xFF343B49 : 0xFF222833;
+                ctx.fill(left + 12, y, right - 12, y + ROW_H - 2, bg);
+                ctx.fill(left + 12, y, left + 15, y + ROW_H - 2, active ? 0xFFFF526D : 0xFF8A3447);
+                ctx.drawText(textRenderer, Text.literal(e.name), left + 22, y + 6,
+                        active ? 0xFFFFFFFF : 0xFFF0F1F4, false);
+                if (active) ctx.drawText(textRenderer, Text.literal("●"), right - 28, y + 6, 0xFFFF687E, false);
             }
-            if (visible.isEmpty()) ctx.drawCenteredTextWithShadow(textRenderer,
-                    Text.literal("Ничего не найдено в этой категории"), width / 2, 146, 0xFFAAAAAA);
+            if (visible.isEmpty()) {
+                ctx.drawCenteredTextWithShadow(textRenderer,
+                        Text.literal("Ничего не найдено. Измени запрос или категорию."),
+                        width / 2, listTop() + 18, 0xFFD5D8E0);
+            }
+            if (visible.size() > rows) {
+                ctx.drawText(textRenderer, Text.literal("Прокрутка: " + (scrollOffset + 1) + "–"
+                        + Math.min(scrollOffset + rows, visible.size()) + " / " + visible.size()),
+                        left + 14, listBottom() + 5, 0xFFB8BEC9, false);
+            }
             if (!selectedName.isEmpty()) ctx.drawText(textRenderer,
-                    Text.literal("Цель: " + selectedName), left + 16, height - 62, 0xFFFF9EAA, false);
+                    Text.literal("ВЫБРАНО: " + selectedName), left + 14, height - 58, 0xFFFF9EAA, false);
             super.render(ctx, mouseX, mouseY, delta);
         }
 
+        @Override public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+            int maxOffset = Math.max(0, visible.size() - visibleRows());
+            scrollOffset = Math.max(0, Math.min(maxOffset, scrollOffset - (int) Math.signum(verticalAmount) * 3));
+            return true;
+        }
+
         @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (button == 0 && mouseY >= ROW_Y - 2 && mouseY < ROW_Y + 8 * ROW_H) {
-                int index = (int) ((mouseY - ROW_Y + 2) / ROW_H);
-                if (index >= 0 && index < visible.size()) {
+            if (button == 0 && mouseY >= listTop() && mouseY < listBottom()
+                    && mouseX >= panelLeft() + 10 && mouseX <= width - panelLeft() - 10) {
+                int row = (int) ((mouseY - listTop()) / ROW_H);
+                int index = scrollOffset + row;
+                if (row >= 0 && row < visibleRows() && index < visible.size()) {
                     Entry e = visible.get(index);
                     selectedId = e.id;
-                    selectedName = e.name;
-                    if (category == Category.PLAYERS) selectedName = e.value;
+                    selectedName = category == Category.PLAYERS ? e.value : e.name;
                     scan(MinecraftClient.getInstance());
                     return true;
                 }
