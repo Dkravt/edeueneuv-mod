@@ -841,6 +841,9 @@ public final class Sandevistan {
         int x = Math.max(0, Math.min(EdeConfig.sandevistanHudX, Math.max(0, w - panelWidth)));
         // Новая панель располагается снизу слева, не перекрывая хотбар.
         int y = Math.max(8, h - panelHeight - 8);
+        int hudMode = EdeConfig.sandHudMode;
+        int panelAlpha = switch (hudMode) { case 1 -> 0x55; case 2 -> 0x20; default -> 0x99; };
+        int frameAlpha = switch (hudMode) { case 1 -> 0x88; case 2 -> 0x44; default -> 0xFF; };
 
         int remainingTicks = active()
                 ? Math.max(0, (blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS) - activeTicks) : 0;
@@ -852,31 +855,34 @@ public final class Sandevistan {
         net.minecraft.text.Text cyberText = net.minecraft.text.Text.translatable(
                 "hud.edeueneuv.cyber", Math.min(3, (cyberpsychosis + 33) / 34));
 
-        // Панель без текстуры: только полупрозрачная заливка, тонкая рамка и две шкалы.
-        ctx.fill(x, y, x + panelWidth, y + panelHeight, 0x99071112);
-        ctx.fill(x, y, x + panelWidth, y + 1, 0xFF42E8B0);
-        ctx.fill(x, y + panelHeight - 1, x + panelWidth, y + panelHeight, 0xFF42E8B0);
-        ctx.fill(x, y, x + 1, y + panelHeight, 0xFF42E8B0);
-        ctx.fill(x + panelWidth - 1, y, x + panelWidth, y + panelHeight, 0xFF42E8B0);
+        // Режим 3 скрывает только мини-меню; способности и экранные эффекты остаются активны.
+        if (hudMode != 3) {
+            ctx.fill(x, y, x + panelWidth, y + panelHeight, (panelAlpha << 24) | 0x00071112);
+            int frame = (frameAlpha << 24) | 0x0042E8B0;
+            ctx.fill(x, y, x + panelWidth, y + 1, frame);
+            ctx.fill(x, y + panelHeight - 1, x + panelWidth, y + panelHeight, frame);
+            ctx.fill(x, y, x + 1, y + panelHeight, frame);
+            ctx.fill(x + panelWidth - 1, y, x + panelWidth, y + panelHeight, frame);
 
-        ctx.drawText(client.textRenderer, statusText, x + 8, y + 6, overheated ? 0xFFFF5555 : 0xFF65FF9A, true);
-        int barX = x + 8, barWidth = panelWidth - 16;
-        ctx.fill(barX, y + 19, barX + barWidth, y + 29, 0xFF14231D);
-        ctx.fill(barX, y + 19, barX + barWidth * timePercent / 100, y + 29, overheated ? 0xFFFF5555 : 0xFF20D66B);
-        ctx.fill(barX, y + 19, barX + barWidth, y + 20, 0xFF77FFB0);
+            ctx.drawText(client.textRenderer, statusText, x + 8, y + 6, overheated ? 0xFFFF5555 : 0xFF65FF9A, true);
+            int barX = x + 8, barWidth = panelWidth - 16;
+            ctx.fill(barX, y + 19, barX + barWidth, y + 29, (panelAlpha << 24) | 0x0014231D);
+            ctx.fill(barX, y + 19, barX + barWidth * timePercent / 100, y + 29, overheated ? 0xFFFF5555 : 0xFF20D66B);
+            ctx.fill(barX, y + 19, barX + barWidth, y + 20, frame);
 
-        ctx.drawText(client.textRenderer, cyberText, x + 8, y + 34,
-                cyberPulseTicks > 0 ? 0xFFFFFFFF : 0xFFFF6677, true);
-        ctx.fill(barX, y + 47, barX + barWidth, y + 57, 0xFF251216);
-        int cyberPercent = Math.max(0, Math.min(100, cyberpsychosis));
-        ctx.fill(barX, y + 47, barX + barWidth * cyberPercent / 100, y + 57, 0xFFB9273E);
-        ctx.fill(barX, y + 47, barX + barWidth, y + 48, 0xFFFF7C8B);
+            ctx.drawText(client.textRenderer, cyberText, x + 8, y + 34,
+                    cyberPulseTicks > 0 ? 0xFFFFFFFF : 0xFFFF6677, true);
+            ctx.fill(barX, y + 47, barX + barWidth, y + 57, (panelAlpha << 24) | 0x00251216);
+            int cyberPercent = Math.max(0, Math.min(100, cyberpsychosis));
+            ctx.fill(barX, y + 47, barX + barWidth * cyberPercent / 100, y + 57, 0xFFB9273E);
+            ctx.fill(barX, y + 47, barX + barWidth, y + 48, frame);
 
-        if (cyberPulseTicks > 0) {
-            ctx.drawText(client.textRenderer,
-                    net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
-                    x + panelWidth - client.textRenderer.getWidth(net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced")) - 8,
-                    y + 34, 0xFFB8FFD0, true);
+            if (cyberPulseTicks > 0) {
+                ctx.drawText(client.textRenderer,
+                        net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
+                        x + panelWidth - client.textRenderer.getWidth(net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced")) - 8,
+                        y + 34, 0xFFB8FFD0, true);
+            }
         }
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
