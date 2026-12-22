@@ -119,7 +119,7 @@ public final class Clairvoyance {
                 for (int z = baseZ - radius; z <= baseZ + radius; z++) {
                     if (!client.world.isChunkLoaded(x >> 4, z >> 4)) continue;
                     for (int y = Math.max(client.world.getBottomY(), baseY - 16);
-                         y <= Math.min(client.world.getTopYInclusive(), baseY + 16); y++) {
+                         y <= baseY + 16; y++) {
                         BlockPos pos = new BlockPos(x, y, z);
                         if (client.world.getBlockState(pos).isOf(wanted)) found.add(pos.toImmutable());
                     }
