@@ -92,7 +92,7 @@ public class EdeClient implements ClientModInitializer {
             TargetLock.reset();
             TimeStop.reset();
             PassiveDodge.reset();
-            MoodyBlues.reset();
+            Clairvoyance.reset();
             return;
         }
 
