@@ -76,7 +76,7 @@ public final class Clairvoyance {
             else if (client.currentScreen == null) client.setScreen(new ClairvoyanceScreen());
         }
         rememberOpenContainer(client);
-        if (client.world.getTime() - lastScan >= 10) {
+        if (client.world.getTime() - lastScan >= 20) {
             lastScan = client.world.getTime();
             scan(client);
         }
@@ -112,7 +112,7 @@ public final class Clairvoyance {
         if (category == Category.BLOCKS) {
             Block wanted = Registries.BLOCK.get(Identifier.tryParse(selectedId));
             if (wanted == null) { nearestBlocks = List.of(); return; }
-            int radius = Math.min(48, Math.max(16, client.options.getViewDistance().getValue() * 16));
+            int radius = Math.min(64, Math.max(16, client.options.getViewDistance().getValue() * 16));
             int baseX = client.player.getBlockX(), baseY = client.player.getBlockY(), baseZ = client.player.getBlockZ();
             List<BlockPos> found = new ArrayList<>();
             for (int x = baseX - radius; x <= baseX + radius; x++) {
