@@ -53,6 +53,7 @@ public final class Clairvoyance {
     private static String selectedName = "";
     private static List<BlockPos> nearestBlocks = List.of();
     private static List<Entity> nearestEntities = List.of();
+    private static List<BlockPos> nearestContainers = List.of();
     private static long lastScan = Long.MIN_VALUE;
     private static final Map<BlockPos, Set<Identifier>> KNOWN_CONTAINERS = new HashMap<>();
     private static BlockPos lastContainerPos = null;
@@ -106,7 +107,7 @@ public final class Clairvoyance {
     }
 
     private static void scan(MinecraftClient client) {
-        if (selectedId.isEmpty()) { nearestBlocks = List.of(); nearestEntities = List.of(); return; }
+        if (selectedId.isEmpty()) { nearestBlocks = List.of(); nearestEntities = List.of(); nearestContainers = List.of(); return; }
         Vec3d origin = client.player.getPos();
         if (category == Category.BLOCKS) {
             Block wanted = Registries.BLOCK.get(Identifier.tryParse(selectedId));
@@ -127,6 +128,7 @@ public final class Clairvoyance {
             found.sort(Comparator.comparingDouble(p -> p.getSquaredDistance(origin)));
             nearestBlocks = found.stream().limit(3).toList();
             nearestEntities = List.of();
+            nearestContainers = List.of();
         } else {
             List<Entity> found = new ArrayList<>();
             for (Entity entity : client.world.getEntities()) {
@@ -145,13 +147,22 @@ public final class Clairvoyance {
             found.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(origin)));
             nearestEntities = found.stream().limit(3).toList();
             nearestBlocks = List.of();
+            if (category == Category.ITEMS) {
+                Identifier wantedItem = Identifier.tryParse(selectedId);
+                List<BlockPos> containers = new ArrayList<>();
+                if (wantedItem != null) for (Map.Entry<BlockPos, Set<Identifier>> entry : KNOWN_CONTAINERS.entrySet()) {
+                    if (entry.getValue().contains(wantedItem)) containers.add(entry.getKey());
+                }
+                containers.sort(Comparator.comparingDouble(p -> p.getSquaredDistance(origin)));
+                nearestContainers = containers.stream().limit(3).toList();
+            } else nearestContainers = List.of();
         }
     }
 
     private static void render(WorldRenderContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null || selectedId.isEmpty()
-                || (nearestBlocks.isEmpty() && nearestEntities.isEmpty())) return;
+                || (nearestBlocks.isEmpty() && nearestEntities.isEmpty() && nearestContainers.isEmpty())) return;
         MatrixStack matrices = context.matrixStack();
         VertexConsumerProvider providers = context.consumers();
         if (matrices == null || providers == null) return;
@@ -164,6 +175,9 @@ public final class Clairvoyance {
         float r = white ? 1.0f : 0.63f, g = white ? 1.0f : 0.63f, b = white ? 1.0f : 0.63f;
         for (BlockPos pos : nearestBlocks) {
             WorldRenderer.drawBox(matrices, buffer, new Box(pos).expand(0.015), r, g, b, 0.95f);
+        }
+        for (BlockPos pos : nearestContainers) {
+            WorldRenderer.drawBox(matrices, buffer, new Box(pos).expand(0.06), r, g, b, 0.95f);
         }
         for (Entity entity : nearestEntities) {
             WorldRenderer.drawBox(matrices, buffer, entity.getBoundingBox().expand(0.08), r, g, b, 0.95f);
@@ -227,7 +241,7 @@ public final class Clairvoyance {
     private record Entry(String name, String id, String value) {}
 
     public static void reset() {
-        selectedId = ""; selectedName = ""; nearestBlocks = List.of(); nearestEntities = List.of();
+        selectedId = ""; selectedName = ""; nearestBlocks = List.of(); nearestEntities = List.of(); nearestContainers = List.of();
         KNOWN_CONTAINERS.clear(); lastContainerPos = null; lastContainerSync = -1;
         lastScan = Long.MIN_VALUE;
     }
@@ -239,6 +253,7 @@ public final class Clairvoyance {
         protected ClairvoyanceScreen() { super(Text.literal("ЯСНОВИДЕНИЕ")); }
 
         @Override protected void init() {
+            clearChildren();
             int center = width / 2;
             addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(Text.literal("БЛОКИ"), b -> setCategory(Category.BLOCKS))
                     .dimensions(center - 154, 52, 74, 20).build());
