@@ -17,6 +17,8 @@ public final class EdeConfig {
     public static boolean realArrowCam = true;
     public static boolean showSandevistanModel = true;
     public static int sandevistanHudX = 8;
+    /** 0 normal, 1 transparent, 2 ultra-transparent, 3 hidden. */
+    public static int sandHudMode = 0;
     public static int rewindUses = 0;
     public static int timeStopDuration = 10;
     public static boolean timeStopAutoCommands = true;
@@ -34,7 +36,7 @@ public final class EdeConfig {
     private static class Data {
         int eyeSpeed = 20, eyeSeconds = 8, sandMaxSpeed = 30, sandGhosts = 12, sandTrailGhosts = 28;
         boolean realArrowCam = true, passiveDodge = true, showSandevistanModel = true;
-        int sandevistanHudX = 8, rewindUses = 0;
+        int sandevistanHudX = 8, rewindUses = 0, sandHudMode = 0;
         int timeStopDuration = 10, timeStopVisualIntensity = 70;
         int timeStopHudX = 500, timeStopHudY = 10;
         int worldTeleportRange = 15;
@@ -53,7 +55,7 @@ public final class EdeConfig {
                 sandMaxSpeed=clamp(d.sandMaxSpeed,5,30); sandGhosts=clamp(d.sandGhosts,4,20);
                 sandTrailGhosts=clamp(d.sandTrailGhosts,20,36); realArrowCam=d.realArrowCam;
                 passiveDodge=d.passiveDodge; showSandevistanModel=d.showSandevistanModel;
-                sandevistanHudX=clamp(d.sandevistanHudX,0,500);
+                sandevistanHudX=clamp(d.sandevistanHudX,0,500); sandHudMode=clamp(d.sandHudMode,0,3);
                 rewindUses=Math.max(0,d.rewindUses);
                 timeStopDuration=clamp(d.timeStopDuration,1,30);
                 timeStopAutoCommands=d.timeStopAutoCommands;
@@ -72,7 +74,7 @@ public final class EdeConfig {
         Data d=new Data(); d.eyeSpeed=eyeSpeed; d.eyeSeconds=eyeSeconds; d.sandMaxSpeed=sandMaxSpeed;
         d.sandGhosts=sandGhosts; d.sandTrailGhosts=sandTrailGhosts; d.realArrowCam=realArrowCam;
         d.passiveDodge=passiveDodge; d.showSandevistanModel=showSandevistanModel;
-        d.sandevistanHudX=sandevistanHudX; d.rewindUses=rewindUses;
+        d.sandevistanHudX=sandevistanHudX; d.sandHudMode=sandHudMode; d.rewindUses=rewindUses;
         d.timeStopDuration=timeStopDuration; d.timeStopAutoCommands=timeStopAutoCommands;
         d.timeStopVisuals=timeStopVisuals; d.timeStopClockSound=timeStopClockSound;
         d.timeStopVisualIntensity=timeStopVisualIntensity;
