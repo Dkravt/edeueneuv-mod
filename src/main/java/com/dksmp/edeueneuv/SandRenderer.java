@@ -77,7 +77,7 @@ public final class SandRenderer {
                     blue = rgb & 0xFF;
                     opacity = 0.24f * fade;
                 } else {
-                    // Сохраняем прежнюю палитру и длительность отдельных призраков пассивного уклонения.
+                    // Отдельные афтеримиджи уклонения используют чёрно-красно-белую палитру.
                     int[] c = Sandevistan.COLORS[g.color % Sandevistan.COLORS.length];
                     red = c[0];
                     green = c[1];
