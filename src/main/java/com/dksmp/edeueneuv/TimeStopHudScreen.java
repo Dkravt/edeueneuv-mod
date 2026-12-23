@@ -80,9 +80,13 @@ public final class TimeStopHudScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Custom opaque background; no vanilla blur.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-        context.fill(0, 0, width, height, 0xAA090D14);
+        context.fill(0, 0, width, height, 0xFF090B10);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 24, 0xFFFFD76A);
         context.drawCenteredTextWithShadow(textRenderer,
                 Text.literal("Зажми THE WORLD левой кнопкой мыши и перетащи куда удобно"),
