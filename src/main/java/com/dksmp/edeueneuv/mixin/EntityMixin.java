@@ -1,6 +1,6 @@
 package com.dksmp.edeueneuv.mixin;
 
-import com.dksmp.edeueneuv.Sandevistan;
+import com.dksmp.edeueneuv.Sandevistan;\nimport com.dksmp.edeueneuv.Clairvoyance;
 import com.dksmp.edeueneuv.TargetLock;
 import com.dksmp.edeueneuv.TimeStop;
 import net.minecraft.entity.Entity;
