@@ -290,6 +290,11 @@ public final class Clairvoyance {
         private int listBottom() { return height - 76; }
         private int visibleRows() { return Math.max(1, (listBottom() - listTop()) / ROW_H); }
 
+        // Prevent Screen's default background blur from being drawn over the custom list.
+        @Override public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+            // The screen draws its own fully opaque background in render().
+        }
+
         @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
             // Fully opaque backdrop: no blur and no transparent panel.
             ctx.fill(0, 0, width, height, 0xFF090B10);
