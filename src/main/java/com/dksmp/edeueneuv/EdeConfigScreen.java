@@ -10,6 +10,8 @@ import java.util.function.IntConsumer;
 public class EdeConfigScreen extends Screen {
     private final Screen parent;
     private int page = 0;
+    private long transitionStartNanos = 0L;
+    private int transitionPage = -1;
 
     public EdeConfigScreen(Screen parent) {
         super(Text.literal("EDEUENEUV"));
@@ -93,6 +95,8 @@ public class EdeConfigScreen extends Screen {
     private ButtonWidget tab(String title, int x, int y, int w, int targetPage) {
         return ButtonWidget.builder(Text.literal((page == targetPage ? "◆ " : "") + title), b -> {
             page = targetPage;
+            transitionPage = targetPage;
+            transitionStartNanos = System.nanoTime();
             init();
         }).dimensions(x, y, w, 22).build();
     }
@@ -114,15 +118,45 @@ public class EdeConfigScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Fully custom opaque background; never invoke Minecraft's blurred screen background.
+    }
+
+    private int[] pageColors() {
+        return switch (page) {
+            case 0 -> new int[]{0xFFFFD34E, 0xFFFFF4C7, 0xFFFFA91B}; // Time Stop: gold / white
+            case 2 -> new int[]{0xFF48E58B, 0xFFB8FFD2, 0xFF159B58}; // Sandevistan: green
+            default -> new int[]{0xFFE33B56, 0xFFFFA0AD, 0xFF7E2638}; // Zero / Clairvoyance: crimson
+        };
+    }
+
+    private void drawFallingTransition(DrawContext context) {
+        if (transitionPage < 0) return;
+        double elapsed = (System.nanoTime() - transitionStartNanos) / 1_000_000_000.0;
+        if (elapsed > 1.15) { transitionPage = -1; return; }
+        int[] colors = pageColors();
+        for (int i = 0; i < 34; i++) {
+            int x = Math.floorMod(i * 73 + (i % 5) * 19, Math.max(1, width));
+            double speed = 170.0 + (i % 6) * 38.0;
+            int y = (int)((i * 31 + elapsed * speed) % (height + 24)) - 12;
+            int color = colors[i % colors.length];
+            int size = (i % 4 == 0) ? 3 : 2;
+            context.fill(x, y, x + size, y + 9 + (i % 3) * 3, color);
+            if (i % 3 == 0) context.fill(x - 2, y - 5, x + size + 2, y - 2, color);
+        }
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-        context.fill(0, 0, width, height, 0xB8101118);
+        context.fill(0, 0, width, height, 0xFF090B10);
+        drawFallingTransition(context);
+        int[] colors = pageColors();
         int panelW = Math.min(360, width - 24);
         int left = width / 2 - panelW / 2;
         int top = 34;
-        context.fill(left, top, left + panelW, height - 25, 0xE51B2029);
-        context.fill(left, top, left + panelW, top + 2, 0xFFFFC94F);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 14, 0xFFFFD66B);
+        context.fill(left, top, left + panelW, height - 25, 0xFF171A22);
+        context.fill(left, top, left + panelW, top + 2, colors[0]);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 14, colors[1]);
         String subtitle = switch (page) {
             case 0 -> "ОСТАНОВКА ВРЕМЕНИ • SERVER COMMANDS";
             case 1 -> "ВОЗВРАТ К НУЛЮ • GREEN ARROW";
@@ -130,7 +164,7 @@ public class EdeConfigScreen extends Screen {
             case 3 -> "THE WORLD • TELEPORT";
             default -> "ЯСНОВИДЕНИЕ • CLAIRVOYANCE";
         };
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal(subtitle), width / 2, 30, 0xFFB8C0CC);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal(subtitle), width / 2, 30, colors[1]);
         super.render(context, mouseX, mouseY, delta);
     }
 
