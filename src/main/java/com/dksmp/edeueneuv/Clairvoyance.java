@@ -179,9 +179,6 @@ public final class Clairvoyance {
         for (BlockPos pos : nearestContainers) {
             WorldRenderer.drawBox(matrices, buffer, new Box(pos).expand(0.06), r, g, b, 0.95f);
         }
-        for (Entity entity : nearestEntities) {
-            WorldRenderer.drawBox(matrices, buffer, entity.getBoundingBox().expand(0.08), r, g, b, 0.95f);
-        }
         matrices.pop();
         if (providers instanceof VertexConsumerProvider.Immediate immediate) immediate.draw(layer);
     }
@@ -239,6 +236,19 @@ public final class Clairvoyance {
     }
 
     private record Entry(String name, String id, String value) {}
+
+    /** True only for the currently selected living target; vanilla outline rendering draws its silhouette through walls. */
+    public static boolean isHighlightedEntity(Entity entity) {
+        if (entity == null || nearestEntities.isEmpty()) return false;
+        if (category != Category.MOBS && category != Category.PLAYERS) return false;
+        return nearestEntities.contains(entity) && !entity.isRemoved();
+    }
+
+    public static int outlineColor() {
+        // Clairvoyance palette: crimson, pale gray and white, with a restrained pulse.
+        boolean bright = (System.nanoTime() / 260_000_000L & 1L) == 0L;
+        return bright ? 0xFFF0F0 : 0xB51F36;
+    }
 
     public static void reset() {
         selectedId = ""; selectedName = ""; nearestBlocks = List.of(); nearestEntities = List.of(); nearestContainers = List.of();
