@@ -1,6 +1,7 @@
 package com.dksmp.edeueneuv.mixin;
 
-import com.dksmp.edeueneuv.Sandevistan;\nimport com.dksmp.edeueneuv.Clairvoyance;
+import com.dksmp.edeueneuv.Sandevistan;
+import com.dksmp.edeueneuv.Clairvoyance;
 import com.dksmp.edeueneuv.TargetLock;
 import com.dksmp.edeueneuv.TimeStop;
 import net.minecraft.entity.Entity;
@@ -28,21 +29,23 @@ public class EntityMixin {
         if (position != null) cir.setReturnValue(position);
     }
 
-
     @Inject(method = "isGlowing", at = @At("HEAD"), cancellable = true)
     private void edeueneuv$targetGlow(CallbackInfoReturnable<Boolean> cir) {
-        if (TargetLock.isTarget((Entity) (Object) this)) {
+        Entity entity = (Entity) (Object) this;
+        if (TargetLock.isTarget(entity) || Clairvoyance.isHighlightedEntity(entity)) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "getTeamColorValue", at = @At("HEAD"), cancellable = true)
     private void edeueneuv$outlineColor(CallbackInfoReturnable<Integer> cir) {
-        if (TargetLock.isTarget((Entity) (Object) this)) {
-            // Чередуем светло-серую и белую обводку: чёрный теряется в темноте.
+        Entity entity = (Entity) (Object) this;
+        if (Clairvoyance.isHighlightedEntity(entity)) {
+            cir.setReturnValue(Clairvoyance.outlineColor());
+        } else if (TargetLock.isTarget(entity)) {
             boolean white = (System.nanoTime() / 300_000_000L & 1L) == 0L;
             cir.setReturnValue(white ? 0xFFFFFF : 0xA0A0A0);
-        } else if (Sandevistan.shouldOutline((Entity) (Object) this)) {
+        } else if (Sandevistan.shouldOutline(entity)) {
             cir.setReturnValue(Sandevistan.outlineColor());
         }
     }
