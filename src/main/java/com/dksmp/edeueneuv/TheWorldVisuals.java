@@ -34,8 +34,8 @@ public final class TheWorldVisuals {
         int cx = width / 2;
         int cy = height / 2;
         int eyeAlpha = (int)(strength * 155);
-        if (elapsed >= 8 && elapsed <= 10) drawClosedEye(ctx, cx, cy - 9, 3, eyeAlpha);
-        else drawEye(ctx, cx, cy - 9, 3, eyeAlpha);
+        if (elapsed >= 8 && elapsed <= 10) drawClosedEye(ctx, cx, eyeY, 1, eyeAlpha);
+        else drawEye(ctx, cx, eyeY, 1, eyeAlpha);
 
         int clockAlpha = (int)(strength * 235);
         int clock = (clockAlpha << 24) | 0x790D2B;
