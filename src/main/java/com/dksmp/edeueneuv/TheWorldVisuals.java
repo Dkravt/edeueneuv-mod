@@ -19,9 +19,9 @@ public final class TheWorldVisuals {
         if (phase >= 22 && phase <= 58) {
             float fade = Math.min(1f, Math.min((phase - 22) / 7f, (58 - phase) / 7f));
             if (phase >= 43 && phase <= 45) {
-                drawClosedEye(ctx, width / 2, height / 2, 3, (int)(fade * strength * 145));
+                drawClosedEye(ctx, width / 2, height - 66, 1, (int)(fade * strength * 145));
             } else {
-                drawEye(ctx, width / 2, height / 2, 3, (int)(fade * strength * 165));
+                drawEye(ctx, width / 2, height - 66, 1, (int)(fade * strength * 165));
             }
         }
     }
@@ -33,6 +33,7 @@ public final class TheWorldVisuals {
 
         int cx = width / 2;
         int cy = height / 2;
+        int eyeY = height - 66;
         int eyeAlpha = (int)(strength * 155);
         if (elapsed >= 8 && elapsed <= 10) drawClosedEye(ctx, cx, eyeY, 1, eyeAlpha);
         else drawEye(ctx, cx, eyeY, 1, eyeAlpha);
@@ -134,11 +135,11 @@ public final class TheWorldVisuals {
             double a = i * Math.PI / 6.0;
             int x = cx + (int)Math.round(Math.sin(a) * r);
             int y = cy - (int)Math.round(Math.cos(a) * r);
-            ctx.fill(x - 1, y - 1, x + 2, y + 2, face);
+            ctx.fill(x - 1, y - 1, x + 1, y + 1, face);
         }
-        ctx.fill(cx - 2, cy - 2, cx + 2, cy + 2, accent);
-        drawHand(ctx, cx, cy, (tick % 20) * Math.PI / 10.0, 13, face);
-        drawHand(ctx, cx, cy, (tick % 240) * Math.PI / 120.0, 9, accent);
+        ctx.fill(cx - 1, cy - 1, cx + 1, cy + 1, accent);
+        drawHand(ctx, cx, cy, (tick % 20) * Math.PI / 10.0, 7, accent);
+        drawHand(ctx, cx, cy, (tick % 240) * Math.PI / 120.0, 5, face);
     }
 
     private static void drawHand(DrawContext ctx, int cx, int cy, double angle, int length, int color) {
@@ -149,7 +150,7 @@ public final class TheWorldVisuals {
             float t = steps == 0 ? 0f : i / (float)steps;
             int x = Math.round(cx + (x2 - cx) * t);
             int y = Math.round(cy + (y2 - cy) * t);
-            ctx.fill(x, y, x + 2, y + 2, color);
+            ctx.fill(x, y, x + 1, y + 1, color);
         }
     }
 
