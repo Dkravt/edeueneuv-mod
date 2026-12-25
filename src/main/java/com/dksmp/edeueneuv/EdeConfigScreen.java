@@ -23,30 +23,28 @@ public class EdeConfigScreen extends Screen {
         clearChildren();
         int center = width / 2;
         int tabY = 48;
-        addDrawableChild(tab("TIME", center - 178, tabY, 66, 0));
-        addDrawableChild(tab("ZERO", center - 106, tabY, 66, 1));
-        addDrawableChild(tab("SAND", center - 34, tabY, 66, 2));
-        addDrawableChild(tab("WORLD", center + 38, tabY, 66, 3));
-        addDrawableChild(tab("VISION", center + 110, tabY, 68, 4));
+        addDrawableChild(tab("TIME", center - 142, tabY, 66, 0));
+        addDrawableChild(tab("ZERO", center - 70, tabY, 66, 1));
+        addDrawableChild(tab("SAND", center + 2, tabY, 66, 2));
+        addDrawableChild(tab("VISION", center + 74, tabY, 68, 3));
 
         int x = center - 145;
         int y = 91;
         int w = 290;
         if (page == 0) {
-            addDrawableChild(new ConfigSlider(x, y, w, "Длительность остановки (сек)", 1, 30,
+            addDrawableChild(new ConfigSlider(x, y, w, "Длительность Time Stop (сек)", 1, 30,
                     EdeConfig.timeStopDuration, v -> EdeConfig.timeStopDuration = v));
-            addDrawableChild(new ConfigSlider(x, y + 38, w, "Интенсивность золотого свечения", 10, 100,
+            addDrawableChild(new ConfigSlider(x, y + 34, w, "Интенсивность эффектов", 10, 100,
                     EdeConfig.timeStopVisualIntensity, v -> EdeConfig.timeStopVisualIntensity = v));
-            addDrawableChild(toggle(x, y + 82, w, "Автокоманды сервера", EdeConfig.timeStopAutoCommands,
+            addDrawableChild(toggle(x, y + 72, w, "Автокоманды сервера", EdeConfig.timeStopAutoCommands,
                     v -> EdeConfig.timeStopAutoCommands = v));
-            addDrawableChild(toggle(x, y + 112, w, "Визуальные эффекты Time Stop", EdeConfig.timeStopVisuals,
+            addDrawableChild(toggle(x, y + 100, w, "Визуальные эффекты", EdeConfig.timeStopVisuals,
                     v -> EdeConfig.timeStopVisuals = v));
-            addDrawableChild(toggle(x, y + 142, w, "Тиканье часов", EdeConfig.timeStopClockSound,
+            addDrawableChild(toggle(x, y + 128, w, "Звук тиканья", EdeConfig.timeStopClockSound,
                     v -> EdeConfig.timeStopClockSound = v));
-            addDrawableChild(ButtonWidget.builder(Text.literal("Переместить HUD THE WORLD"), b -> {
-                if (client != null) client.setScreen(new TimeStopHudScreen(this));
-            }).dimensions(x, y + 178, w, 22).build());
-            addDrawableChild(labelButton(x, y + 207, w, "G — включить / выключить Time Stop"));
+            addDrawableChild(new ConfigSlider(x, y + 166, w, "Дальность телепорта (блоки)", 1, 30,
+                    EdeConfig.worldTeleportRange, v -> EdeConfig.worldTeleportRange = v));
+            addDrawableChild(labelButton(x, y + 204, w, "G — Time Stop     •     T — телепортация"));
         } else if (page == 1) {
             addDrawableChild(new ConfigSlider(x, y, w, "Скорость зелёной стрелы (блоков/с)", 5, 60,
                     EdeConfig.eyeSpeed, v -> EdeConfig.eyeSpeed = v));
@@ -67,11 +65,6 @@ public class EdeConfigScreen extends Screen {
             addDrawableChild(ButtonWidget.builder(Text.literal("Мини-меню: " + sandHudModeName()), b -> { EdeConfig.sandHudMode = (EdeConfig.sandHudMode + 1) % 4; init(); }).dimensions(x, y + 208, w, 22).build());
             addDrawableChild(new ConfigSlider(x, y + 236, w, "Положение HUD по X", 0, 500,
                     EdeConfig.sandevistanHudX, v -> EdeConfig.sandevistanHudX = v));
-        } else if (page == 3) {
-            addDrawableChild(new ConfigSlider(x, y, w, "Дальность телепорта (блоки)", 1, 30,
-                    EdeConfig.worldTeleportRange, v -> EdeConfig.worldTeleportRange = v));
-            addDrawableChild(labelButton(x, y + 42, w, "T — телепорт по направлению взгляда"));
-            addDrawableChild(labelButton(x, y + 72, w, "Максимум 30 блоков · значение по умолчанию 15"));
         } else {
             addDrawableChild(labelButton(x, y, w, "N — открыть / закрыть ясновидение"));
             addDrawableChild(labelButton(x, y + 30, w, "Блоки · мобы · предметы · игроки"));
@@ -124,9 +117,7 @@ public class EdeConfigScreen extends Screen {
 
     private int[] pageColors() {
         return switch (page) {
-            case 0 -> new int[]{0xFFFFD34E, 0xFFFFF4C7, 0xFFFFA91B}; // Time Stop: gold / white
-            case 2 -> new int[]{0xFF48E58B, 0xFFB8FFD2, 0xFF159B58}; // Sandevistan: green
-            default -> new int[]{0xFFE33B56, 0xFFFFA0AD, 0xFF7E2638}; // Zero / Clairvoyance: crimson
+            default -> new int[]{0xFF9D1735, 0xFFF1B8C4, 0xFF4A0715}; // Unified crimson theme
         };
     }
 
@@ -158,10 +149,9 @@ public class EdeConfigScreen extends Screen {
         context.fill(left, top, left + panelW, top + 2, colors[0]);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 14, colors[1]);
         String subtitle = switch (page) {
-            case 0 -> "ОСТАНОВКА ВРЕМЕНИ • SERVER COMMANDS";
-            case 1 -> "ВОЗВРАТ К НУЛЮ • GREEN ARROW";
-            case 2 -> "САНДЕВИСТАН • CYBERWARE";
-            case 3 -> "THE WORLD • TELEPORT";
+            case 0 -> "TIME STOP • TELEPORT";
+            case 1 -> "ВОЗВРАТ К НУЛЮ";
+            case 2 -> "САНДЕВИСТАН";
             default -> "ЯСНОВИДЕНИЕ • CLAIRVOYANCE";
         };
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(subtitle), width / 2, 30, colors[1]);
