@@ -44,11 +44,9 @@ public class EdeConfigScreen extends Screen {
                     v -> EdeConfig.timeStopClockSound = v));
             addDrawableChild(new ConfigSlider(x, y + 166, w, "Дальность телепорта (блоки)", 1, 30,
                     EdeConfig.worldTeleportRange, v -> EdeConfig.worldTeleportRange = v));
-            addDrawableChild(new ConfigSlider(x, y + 204, w, "Размер часов Time Stop", 1, 5,
-                    EdeConfig.timeStopClockSize, v -> EdeConfig.timeStopClockSize = v));
-            addDrawableChild(ButtonWidget.builder(Text.literal("Переместить часы на экране"), b -> {
+            addDrawableChild(ButtonWidget.builder(Text.literal("Настроить положение и размер часов"), b -> {
                 if (client != null) client.setScreen(new TimeStopHudScreen(this));
-            }).dimensions(x, y + 232, w, 22).build());
+            }).dimensions(x, y + 204, w, 22).build());
         } else if (page == 1) {
             addDrawableChild(new ConfigSlider(x, y, w, "Скорость зелёной стрелы (блоков/с)", 5, 60,
                     EdeConfig.eyeSpeed, v -> EdeConfig.eyeSpeed = v));
