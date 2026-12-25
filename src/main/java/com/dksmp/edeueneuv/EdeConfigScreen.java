@@ -44,7 +44,11 @@ public class EdeConfigScreen extends Screen {
                     v -> EdeConfig.timeStopClockSound = v));
             addDrawableChild(new ConfigSlider(x, y + 166, w, "Дальность телепорта (блоки)", 1, 30,
                     EdeConfig.worldTeleportRange, v -> EdeConfig.worldTeleportRange = v));
-            addDrawableChild(labelButton(x, y + 204, w, "G — Time Stop     •     T — телепортация"));
+            addDrawableChild(new ConfigSlider(x, y + 204, w, "Размер часов Time Stop", 1, 5,
+                    EdeConfig.timeStopClockSize, v -> EdeConfig.timeStopClockSize = v));
+            addDrawableChild(ButtonWidget.builder(Text.literal("Переместить часы на экране"), b -> {
+                if (client != null) client.setScreen(new TimeStopHudScreen(this));
+            }).dimensions(x, y + 232, w, 22).build());
         } else if (page == 1) {
             addDrawableChild(new ConfigSlider(x, y, w, "Скорость зелёной стрелы (блоков/с)", 5, 60,
                     EdeConfig.eyeSpeed, v -> EdeConfig.eyeSpeed = v));
@@ -103,7 +107,7 @@ public class EdeConfigScreen extends Screen {
     }
 
     private static Text toggleText(String title, boolean value) {
-        return Text.literal(title + "     " + (value ? "§aВКЛ" : "§cВЫКЛ"));
+        return Text.literal(title + "     " + (value ? "§dВКЛ" : "§cВЫКЛ"));
     }
 
     private ButtonWidget labelButton(int x, int y, int w, String title) {
@@ -117,7 +121,7 @@ public class EdeConfigScreen extends Screen {
 
     private int[] pageColors() {
         return switch (page) {
-            default -> new int[]{0xFF9D1735, 0xFFF1B8C4, 0xFF4A0715}; // Unified crimson theme
+            default -> new int[]{0xFFCF244A, 0xFFFFDCE4, 0xFF650B24}; // Unified crimson theme
         };
     }
 
@@ -139,14 +143,14 @@ public class EdeConfigScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xFF090B10);
+        context.fill(0, 0, width, height, 0xFF08050A);
         drawFallingTransition(context);
         int[] colors = pageColors();
         int panelW = Math.min(360, width - 24);
         int left = width / 2 - panelW / 2;
         int top = 34;
-        context.fill(left, top, left + panelW, height - 25, 0xFF171A22);
-        context.fill(left, top, left + panelW, top + 2, colors[0]);
+        context.fill(left, top, left + panelW, height - 25, 0xFF24202A);
+        context.fill(left, top, left + panelW, top + 4, colors[0]);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 14, colors[1]);
         String subtitle = switch (page) {
             case 0 -> "TIME STOP • TELEPORT";
