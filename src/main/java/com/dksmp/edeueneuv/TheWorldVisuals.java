@@ -45,7 +45,7 @@ public final class TheWorldVisuals {
         int clockAlpha = (int)(strength * 235);
         int clock = (clockAlpha << 24) | 0x790D2B;
         int accent = (clockAlpha << 24) | 0xE9A9B8;
-        drawClock(ctx, cx, cy + 2, elapsed, clock, accent);
+        drawClock(ctx, cx, cy + 2, elapsed, clock, accent, 1);
     }
 
     /** Short, sparse pixel tongues with the full gradient inside each flame. */
