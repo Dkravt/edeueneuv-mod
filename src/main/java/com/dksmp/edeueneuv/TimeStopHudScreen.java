@@ -5,52 +5,99 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-/** Drag-and-drop placement screen for the THE WORLD HUD. */
+/** Drag-and-drop placement and size screen for the Time Stop clock. */
 public final class TimeStopHudScreen extends Screen {
-    private static final int PANEL_W = 190;
-    private static final int PANEL_H = 30;
     private final Screen parent;
     private int previewX;
     private int previewY;
+    private int previewSize;
     private boolean dragging;
     private double dragOffsetX;
     private double dragOffsetY;
 
     public TimeStopHudScreen(Screen parent) {
-        super(Text.literal("Расположение THE WORLD"));
+        super(Text.literal("Часы Time Stop"));
         this.parent = parent;
     }
 
+    private int clockRadius() { return 12 * previewSize; }
+
     @Override
     protected void init() {
-        int maxX = Math.max(0, width - PANEL_W);
-        int maxY = Math.max(0, height - 42);
+        previewSize = Math.max(1, Math.min(5, EdeConfig.timeStopClockSize));
+        int r = clockRadius();
+        int maxX = Math.max(0, width - r * 2);
+        int maxY = Math.max(0, height - r * 2 - 44);
         previewX = maxX * EdeConfig.timeStopHudX / 1000;
         previewY = maxY * EdeConfig.timeStopHudY / 1000;
+
         int center = width / 2;
+        addDrawableChild(ButtonWidget.builder(Text.literal("−"), b -> {
+            previewSize = Math.max(1, previewSize - 1);
+            clampPreview();
+            initButtonsOnly();
+        }).dimensions(center - 106, height - 36, 32, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Размер: " + previewSize), b -> {}).dimensions(center - 70, height - 36, 140, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("+"), b -> {
+            previewSize = Math.min(5, previewSize + 1);
+            clampPreview();
+            initButtonsOnly();
+        }).dimensions(center + 74, height - 36, 32, 22).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("По центру"), b -> {
-            previewX = Math.max(0, (width - PANEL_W) / 2);
-            previewY = 8;
-            savePosition();
-        }).dimensions(center - 105, height - 34, 100, 22).build());
+            previewX = Math.max(0, (width - clockRadius() * 2) / 2);
+            previewY = 12;
+        }).dimensions(center - 105, height - 64, 100, 22).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Сохранить"), b -> {
             savePosition();
             close();
-        }).dimensions(center + 5, height - 34, 100, 22).build());
+        }).dimensions(center + 5, height - 64, 100, 22).build());
+    }
+
+    private void initButtonsOnly() {
+        clearChildren();
+        int center = width / 2;
+        addDrawableChild(ButtonWidget.builder(Text.literal("−"), b -> {
+            previewSize = Math.max(1, previewSize - 1);
+            clampPreview();
+            initButtonsOnly();
+        }).dimensions(center - 106, height - 36, 32, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Размер: " + previewSize), b -> {}).dimensions(center - 70, height - 36, 140, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("+"), b -> {
+            previewSize = Math.min(5, previewSize + 1);
+            clampPreview();
+            initButtonsOnly();
+        }).dimensions(center + 74, height - 36, 32, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("По центру"), b -> {
+            previewX = Math.max(0, (width - clockRadius() * 2) / 2);
+            previewY = 12;
+        }).dimensions(center - 105, height - 64, 100, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Сохранить"), b -> {
+            savePosition();
+            close();
+        }).dimensions(center + 5, height - 64, 100, 22).build());
+    }
+
+    private void clampPreview() {
+        int r = clockRadius();
+        previewX = Math.max(0, Math.min(width - r * 2, previewX));
+        previewY = Math.max(0, Math.min(height - r * 2 - 72, previewY));
     }
 
     private void savePosition() {
-        int maxX = Math.max(1, width - PANEL_W);
-        int maxY = Math.max(1, height - 42);
+        int r = clockRadius();
+        int maxX = Math.max(1, width - r * 2);
+        int maxY = Math.max(1, height - r * 2 - 72);
         EdeConfig.timeStopHudX = Math.max(0, Math.min(1000, Math.round(previewX * 1000f / maxX)));
         EdeConfig.timeStopHudY = Math.max(0, Math.min(1000, Math.round(previewY * 1000f / maxY)));
+        EdeConfig.timeStopClockSize = previewSize;
         EdeConfig.save();
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && mouseX >= previewX && mouseX <= previewX + PANEL_W
-                && mouseY >= previewY && mouseY <= previewY + PANEL_H) {
+        int r = clockRadius();
+        if (button == 0 && mouseX >= previewX && mouseX <= previewX + r * 2
+                && mouseY >= previewY && mouseY <= previewY + r * 2) {
             dragging = true;
             dragOffsetX = mouseX - previewX;
             dragOffsetY = mouseY - previewY;
@@ -62,8 +109,9 @@ public final class TimeStopHudScreen extends Screen {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (dragging && button == 0) {
-            previewX = Math.max(0, Math.min(width - PANEL_W, (int) Math.round(mouseX - dragOffsetX)));
-            previewY = Math.max(0, Math.min(height - 42, (int) Math.round(mouseY - dragOffsetY)));
+            previewX = (int)Math.round(mouseX - dragOffsetX);
+            previewY = (int)Math.round(mouseY - dragOffsetY);
+            clampPreview();
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
@@ -86,24 +134,15 @@ public final class TimeStopHudScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xFF090B10);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 24, 0xFFFFD76A);
+        context.fill(0, 0, width, height, 0xFF09070B);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 18, 0xFFF1B8C4);
         context.drawCenteredTextWithShadow(textRenderer,
-                Text.literal("Зажми THE WORLD левой кнопкой мыши и перетащи куда удобно"),
-                width / 2, 42, 0xFFE0E5ED);
-
-        int x = previewX, y = previewY;
-        context.fill(x, y, x + PANEL_W, y + PANEL_H, 0xD01E1A10);
-        context.fill(x, y, x + PANEL_W, y + 2, 0xFFFFD45A);
-        context.fill(x, y + PANEL_H - 1, x + PANEL_W, y + PANEL_H, 0xFFFFD45A);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("THE WORLD"),
-                x + PANEL_W / 2, y + 5, 0xFFFFD76A);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal(String.format(java.util.Locale.ROOT, "%.1fs", EdeConfig.timeStopDuration * 1.0)),
-                x + PANEL_W / 2, y + 17, 0xFFFFF0C0);
-
-        context.drawCenteredTextWithShadow(textRenderer,
-                Text.literal("Положение сохраняется автоматически после перетаскивания"),
-                width / 2, height - 55, 0xFFB8C0CC);
+                Text.literal("Зажми часы ЛКМ и перетащи. Размер меняется кнопками ниже."),
+                width / 2, 36, 0xFFE8D6DC);
+        int cx = previewX + clockRadius();
+        int cy = previewY + clockRadius();
+        TheWorldVisuals.drawClock(context, cx, cy, (int)(System.currentTimeMillis() / 50L),
+                0xFFF1B8C4, 0xFFC51D3C, previewSize);
         super.render(context, mouseX, mouseY, delta);
     }
 
