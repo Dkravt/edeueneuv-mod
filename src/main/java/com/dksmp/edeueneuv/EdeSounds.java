@@ -19,8 +19,8 @@ public final class EdeSounds {
     private static final SoundEvent DODGE_STEP = SoundEvents.ENTITY_ENDER_DRAGON_FLAP;
     public static final SoundEvent TIME_START = SoundEvent.of(Identifier.of("edeueneuv", "time_stop_start"));
     public static final SoundEvent TIME_END = SoundEvent.of(Identifier.of("edeueneuv", "time_stop_end"));
-    private static final SoundEvent TIME_TICK = SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
-    private static final SoundEvent TIME_BREAK = SoundEvents.BLOCK_GLASS_BREAK;
+    private static final SoundEvent TELEPORT_HIT = SoundEvents.BLOCK_AMETHYST_BLOCK_HIT;
+    private static final SoundEvent TELEPORT_PORTAL = SoundEvents.BLOCK_END_PORTAL_SPAWN;
 
     private static final java.util.Random RNG = new java.util.Random();
     private static int teleportStage = -1;
@@ -55,11 +55,11 @@ public final class EdeSounds {
         play(client, OFF, 0.85f, 0.52f);
     }
 
-    /** Короткий маятниковый щелчок для телепорта The World. */
+    /** End portal activation followed one tick later by a short amethyst impact. */
     public static void playWorldTeleport(MinecraftClient client) {
         teleportStage = 0;
-        teleportDelay = 4;
-        play(client, TIME_TICK, 0.95f, 1.0f);
+        teleportDelay = 1;
+        play(client, TELEPORT_PORTAL, 0.9f, 1.0f);
     }
 
     /** Plays the user's supplied Time Stop activation recording. */
@@ -75,16 +75,10 @@ public final class EdeSounds {
     }
 
     public static void tick(MinecraftClient client) {
-        if (teleportStage >= 0 && --teleportDelay <= 0) {
-            if (teleportStage == 0) {
-                play(client, TIME_TICK, 0.78f, 0.58f);
-                teleportStage = 1;
-                teleportDelay = 5;
-            } else {
-                play(client, TIME_BREAK, 0.72f, 0.88f);
-                teleportStage = -1;
-                teleportDelay = 0;
-            }
+        if (teleportStage == 0 && --teleportDelay <= 0) {
+            play(client, TELEPORT_HIT, 0.9f, 1.0f);
+            teleportStage = -1;
+            teleportDelay = 0;
         }
     }
 
