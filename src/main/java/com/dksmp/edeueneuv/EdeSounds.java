@@ -20,7 +20,7 @@ public final class EdeSounds {
     public static final SoundEvent TIME_START = SoundEvent.of(Identifier.of("edeueneuv", "time_stop_start"));
     public static final SoundEvent TIME_END = SoundEvent.of(Identifier.of("edeueneuv", "time_stop_end"));
     private static final SoundEvent TELEPORT_HIT = SoundEvents.BLOCK_AMETHYST_BLOCK_HIT;
-    private static final SoundEvent TELEPORT_PORTAL = SoundEvents.BLOCK_RESPAWN_ANCHOR_DEPLETE;
+    private static final SoundEvent TELEPORT_PORTAL = SoundEvents.BLOCK_RESPAWN_ANCHOR_DEPLETE.value();
 
     private static final java.util.Random RNG = new java.util.Random();
     private static int teleportStage = -1;
