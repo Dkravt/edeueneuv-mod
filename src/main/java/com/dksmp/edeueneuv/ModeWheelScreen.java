@@ -2,7 +2,6 @@ package com.dksmp.edeueneuv;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -51,8 +50,8 @@ public final class ModeWheelScreen extends Screen {
         int top = wheelCenterY() - size / 2;
 
         // The texture is the user's own artwork, with transparent pixels around it.
-        context.drawTexture(RenderLayer::getGuiTextured, WHEEL_TEXTURE,
-                left, top, 0.0f, 0.0f, size, size, TEXTURE_SIZE, TEXTURE_SIZE);
+        context.drawTexture(WHEEL_TEXTURE, left, top,
+                0.0f, 0.0f, size, size, TEXTURE_SIZE, TEXTURE_SIZE);
 
         int bw = buttonWidth();
         int bx = wheelCenterX() - bw / 2;
