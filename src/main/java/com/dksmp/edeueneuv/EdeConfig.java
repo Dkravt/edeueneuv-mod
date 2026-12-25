@@ -27,7 +27,8 @@ public final class EdeConfig {
     public static int timeStopVisualIntensity = 70;
     /** HUD coordinates normalized to the available screen area (0..1000). */
     public static int timeStopHudX = 500;
-    public static int timeStopHudY = 10;
+    public static int timeStopHudY = 80;
+    public static int timeStopClockSize = 2;
     public static int worldTeleportRange = 15;
     public static int moodyHudX = 8;
     public static int moodyHudY = 8;
@@ -38,7 +39,7 @@ public final class EdeConfig {
         boolean realArrowCam = true, passiveDodge = true, showSandevistanModel = true;
         int sandevistanHudX = 8, rewindUses = 0, sandHudMode = 0;
         int timeStopDuration = 10, timeStopVisualIntensity = 70;
-        int timeStopHudX = 500, timeStopHudY = 10;
+        int timeStopHudX = 500, timeStopHudY = 80, timeStopClockSize = 2;
         int worldTeleportRange = 15;
         int moodyHudX = 8, moodyHudY = 8;
         boolean timeStopAutoCommands = true, timeStopVisuals = true, timeStopClockSound = true;
@@ -64,6 +65,7 @@ public final class EdeConfig {
                 timeStopVisualIntensity=clamp(d.timeStopVisualIntensity,10,100);
                 timeStopHudX=clamp(d.timeStopHudX,0,1000);
                 timeStopHudY=clamp(d.timeStopHudY,0,1000);
+                timeStopClockSize=clamp(d.timeStopClockSize,1,5);
                 worldTeleportRange=clamp(d.worldTeleportRange,1,30);
                 moodyHudX=clamp(d.moodyHudX,0,1000); moodyHudY=clamp(d.moodyHudY,0,1000);
             }
@@ -78,7 +80,7 @@ public final class EdeConfig {
         d.timeStopDuration=timeStopDuration; d.timeStopAutoCommands=timeStopAutoCommands;
         d.timeStopVisuals=timeStopVisuals; d.timeStopClockSound=timeStopClockSound;
         d.timeStopVisualIntensity=timeStopVisualIntensity;
-        d.timeStopHudX=timeStopHudX; d.timeStopHudY=timeStopHudY;
+        d.timeStopHudX=timeStopHudX; d.timeStopHudY=timeStopHudY; d.timeStopClockSize=timeStopClockSize;
         d.worldTeleportRange=worldTeleportRange;
         d.moodyHudX=moodyHudX; d.moodyHudY=moodyHudY;
         try { Files.writeString(path(),GSON.toJson(d)); } catch(IOException ignored) { }
