@@ -78,23 +78,7 @@ public final class WorldTeleport {
 
     public static void drawHud(DrawContext context, MinecraftClient client, int width, int height) {
         if (flashTicks <= 0) return;
-        float strength = flashTicks / 20.0F;
-        Hud.edgeStrips(context, width, height, 0xFFD34A, strength);
-        int alpha = Math.min(210, (int) (strength * 210));
-        int color = (alpha << 24) | 0x17130A;
-        int cx = width / 2;
-        int cy = height / 2 - 34;
-        context.fill(cx - 22, cy - 22, cx + 22, cy + 22, color);
-        int gold = ((Math.min(255, alpha + 35)) << 24) | 0xFFFFD45A;
-        for (int i = 0; i < 12; i++) {
-            double angle = i * Math.PI / 6.0;
-            int x = cx + (int) Math.round(Math.sin(angle) * 15);
-            int y = cy - (int) Math.round(Math.cos(angle) * 15);
-            context.fill(x - 1, y - 1, x + 2, y + 2, gold);
-        }
-        context.fill(cx - 2, cy - 2, cx + 2, cy + 2, gold);
-        context.drawCenteredTextWithShadow(client.textRenderer, Text.literal("THE WORLD"),
-                cx, cy + 29, 0xFFFFD45A);
+        TheWorldVisuals.drawTeleport(context, width, height, flashTicks);
     }
 
     public static void reset() {
