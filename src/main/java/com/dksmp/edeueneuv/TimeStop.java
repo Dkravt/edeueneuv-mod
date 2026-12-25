@@ -161,14 +161,7 @@ public final class TimeStop {
         float progress = ticksLeft / (float) (EdeConfig.timeStopDuration * 20);
         float pulse = (float) (0.5 + 0.5 * Math.sin(elapsedTicks * 0.42));
         float strength = (EdeConfig.timeStopVisualIntensity / 100f) * (0.55f + pulse * 0.45f);
-        int alpha = (int) (Math.min(1f, strength) * 90f);
-        int gold = (alpha << 24) | 0xFFD34A;
-        int edge = Math.max(2, Math.min(7, width / 220));
-
-        context.fill(0, 0, width, edge, gold);
-        context.fill(0, height - edge, width, height, gold);
-        context.fill(0, 0, edge, height, gold);
-        context.fill(width - edge, 0, width, height, gold);
+        TheWorldVisuals.drawTimeStop(context, width, height, elapsedTicks, strength);
 
         int panelW = 190;
         int maxX = Math.max(0, width - panelW);
@@ -191,12 +184,6 @@ public final class TimeStop {
         context.fill(barX, barY, barX + barW, barY + 2, 0x66302008);
         context.fill(barX, barY, barX + (int) (barW * progress), barY + 2, 0xFFFFD45A);
 
-        int clockAlpha = (int) (150 + pulse * 105);
-        int clockColor = (clockAlpha << 24) | 0xFFFFD45A;
-        drawClock(context, 24, 48, elapsedTicks, clockColor);
-        drawClock(context, width - 24, 48, elapsedTicks + 5, clockColor);
-        drawClock(context, 24, height - 24, elapsedTicks + 10, clockColor);
-        drawClock(context, width - 24, height - 24, elapsedTicks + 15, clockColor);
     }
 
     private static void drawClock(DrawContext context, int cx, int cy, int tick, int color) {
