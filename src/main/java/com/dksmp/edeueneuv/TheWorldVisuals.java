@@ -38,65 +38,81 @@ public final class TheWorldVisuals {
         else drawEye(ctx, cx, cy - 9, 3, eyeAlpha);
 
         int clockAlpha = (int)(strength * 235);
-        int clock = (clockAlpha << 24) | 0xFFF0D7;
-        int accent = (clockAlpha << 24) | 0xC51D3C;
+        int clock = (clockAlpha << 24) | 0x790D2B;
+        int accent = (clockAlpha << 24) | 0xE9A9B8;
         drawClock(ctx, cx, cy + 2, elapsed, clock, accent);
     }
 
+    /** Short, sparse pixel tongues with the full gradient inside each flame. */
     private static void drawPixelFire(DrawContext ctx, int w, int h, float strength, int tick) {
         if (strength <= 0f) return;
         final int cell = 4;
+        final int segment = 12;
+        float opacity = Math.min(1f, strength) * 0.48f;
         for (int x = 0; x < w; x += cell) {
-            int reach = 12 + Math.floorMod(x * 31 + tick * 17, 7) * 4;
-            for (int d = 0; d < reach; d += cell) {
-                int noise = Math.floorMod(x * 13 + d * 29 + tick * 11, 9);
-                if (d > 7 && noise < 2) continue;
-                int band = Math.min(5, d * 6 / Math.max(1, reach));
-                int alpha = (int)(Math.min(1f, strength) * (205 - band * 13));
-                int color = (alpha << 24) | FIRE[band];
-                ctx.fill(x, d, Math.min(w, x + cell), Math.min(h, d + cell), color);
-                ctx.fill(x, h - d - cell, Math.min(w, x + cell), h - d, color);
-            }
+            int i = x / segment;
+            drawTongue(ctx, x, 0, true, flameReach(i, tick, 0), cell, opacity, tick, x, 0);
+            drawTongue(ctx, x, h, false, flameReach(i, tick, 1), cell, opacity, tick, x, 1);
         }
         for (int y = 0; y < h; y += cell) {
-            int reach = 12 + Math.floorMod(y * 23 + tick * 19, 7) * 4;
-            for (int d = 0; d < reach; d += cell) {
-                int noise = Math.floorMod(y * 17 + d * 31 + tick * 7, 9);
-                if (d > 7 && noise < 2) continue;
-                int band = Math.min(5, d * 6 / Math.max(1, reach));
-                int alpha = (int)(Math.min(1f, strength) * (205 - band * 13));
-                int color = (alpha << 24) | FIRE[band];
-                ctx.fill(d, y, Math.min(w, d + cell), Math.min(h, y + cell), color);
-                ctx.fill(w - d - cell, y, w - d, Math.min(h, y + cell), color);
-            }
+            int i = y / segment;
+            drawSideTongue(ctx, 0, y, true, flameReach(i, tick, 2), cell, opacity, tick, y, 2);
+            drawSideTongue(ctx, w, y, false, flameReach(i, tick, 3), cell, opacity, tick, y, 3);
+        }
+    }
+
+    private static int flameReach(int segment, int tick, int edge) {
+        return 4 + Math.floorMod(segment * 37 + tick * (edge + 3) * 11 + edge * 53, 7) * 2;
+    }
+
+    private static void drawTongue(DrawContext ctx, int x, int edgeY, boolean fromTop,
+                                   int reach, int cell, float opacity, int tick, int seed, int edge) {
+        for (int d = 0; d < reach; d += cell) {
+            int noise = Math.floorMod(seed * 13 + d * 17 + tick * 7 + edge * 31, 11);
+            if (d > 0 && noise < 4) continue;
+            int band = Math.min(5, d * 6 / Math.max(cell, reach));
+            int alpha = (int)(opacity * (145 - band * 17));
+            int color = (alpha << 24) | FIRE[band];
+            int y = fromTop ? edgeY + d : edgeY - d - cell;
+            ctx.fill(x, y, x + cell, y + cell, color);
+        }
+    }
+
+    private static void drawSideTongue(DrawContext ctx, int edgeX, int y, boolean fromLeft,
+                                       int reach, int cell, float opacity, int tick, int seed, int edge) {
+        for (int d = 0; d < reach; d += cell) {
+            int noise = Math.floorMod(seed * 19 + d * 23 + tick * 5 + edge * 29, 11);
+            if (d > 0 && noise < 4) continue;
+            int band = Math.min(5, d * 6 / Math.max(cell, reach));
+            int alpha = (int)(opacity * (145 - band * 17));
+            int color = (alpha << 24) | FIRE[band];
+            int x = fromLeft ? edgeX + d : edgeX - d - cell;
+            ctx.fill(x, y, x + cell, y + cell, color);
         }
     }
 
     private static void drawEye(DrawContext ctx, int cx, int cy, int scale, int alpha) {
         String[] pixels = {
-                ".....BBBBBBBBB.....",
-                "...BBRRRRRRRRRBB...",
-                "..BRRRWWWWWWWRRRB..",
-                ".BRRWWWWWWWWWWWRRB.",
-                "BRRRWWWWIIIIWWWWRRB",
-                ".BRRWWWWWWWWWWWRRB.",
-                "..BRRRWWWWWWWRRRB..",
-                "...BBRRRRRRRRRBB...",
-                ".....BBBBBBBBB....."
+                "....BBBBBBBBB....",
+                "..BBRRRRRRRRRBB..",
+                ".BRRWWWWWWWWWRRB.",
+                "BRRWWWWIIIIWWWRRB",
+                ".BRRWWWWIIIIWRRB.",
+                "..BBRRRRRRRRRBB..",
+                "....BBBBBBBBB...."
         };
         for (int y = 0; y < pixels.length; y++) {
             for (int x = 0; x < pixels[y].length(); x++) {
                 char p = pixels[y].charAt(x);
                 if (p == '.') continue;
                 int rgb = switch (p) {
-                    case 'B' -> 0x790D2B;
+                    case 'B' -> 0x4A0715;
                     case 'R' -> 0xC51D3C;
                     case 'W' -> 0xF1C5CE;
                     case 'I' -> 0x17070D;
                     default -> 0xFFFFFF;
                 };
-                int a = Math.max(0, Math.min(255, alpha));
-                int color = (a << 24) | rgb;
+                int color = (Math.max(0, Math.min(255, alpha)) << 24) | rgb;
                 int px = cx - pixels[y].length() * scale / 2 + x * scale;
                 int py = cy - pixels.length * scale / 2 + y * scale;
                 ctx.fill(px, py, px + scale, py + scale, color);
@@ -105,14 +121,15 @@ public final class TheWorldVisuals {
     }
 
     private static void drawClosedEye(DrawContext ctx, int cx, int cy, int scale, int alpha) {
-        int color = (Math.max(0, Math.min(255, alpha)) << 24) | 0xC51D3C;
-        ctx.fill(cx - 27 * scale / 2, cy - scale / 2, cx + 27 * scale / 2, cy + scale / 2, color);
-        int white = (Math.max(0, Math.min(255, alpha / 2)) << 24) | 0xF1C5CE;
-        ctx.fill(cx - 9 * scale, cy, cx + 9 * scale, cy + scale, white);
+        int a = Math.max(0, Math.min(255, alpha));
+        int color = (a << 24) | 0xC51D3C;
+        ctx.fill(cx - 9 * scale, cy, cx + 9 * scale, cy + scale, color);
+        int highlight = ((a / 2) << 24) | 0xF1C5CE;
+        ctx.fill(cx - 3 * scale, cy, cx + 3 * scale, cy + scale, highlight);
     }
 
     private static void drawClock(DrawContext ctx, int cx, int cy, int tick, int face, int accent) {
-        int r = 17;
+        int r = 9;
         for (int i = 0; i < 12; i++) {
             double a = i * Math.PI / 6.0;
             int x = cx + (int)Math.round(Math.sin(a) * r);
