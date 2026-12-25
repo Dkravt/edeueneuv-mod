@@ -12,7 +12,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -88,7 +87,6 @@ public final class TimeStop {
         }
 
         EdeSounds.startTimeStop(client);
-        client.player.sendMessage(Text.literal("THE WORLD"), true);
     }
 
     private static void stop(MinecraftClient client, boolean notify) {
@@ -158,32 +156,9 @@ public final class TimeStop {
     public static void drawHud(DrawContext context, MinecraftClient client, int width, int height) {
         if (!isActive() || !EdeConfig.timeStopVisuals) return;
 
-        float progress = ticksLeft / (float) (EdeConfig.timeStopDuration * 20);
         float pulse = (float) (0.5 + 0.5 * Math.sin(elapsedTicks * 0.42));
         float strength = (EdeConfig.timeStopVisualIntensity / 100f) * (0.55f + pulse * 0.45f);
         TheWorldVisuals.drawTimeStop(context, width, height, elapsedTicks, strength);
-
-        int panelW = 190;
-        int maxX = Math.max(0, width - panelW);
-        int maxY = Math.max(0, height - 42);
-        int panelX = maxX * EdeConfig.timeStopHudX / 1000;
-        int panelY = maxY * EdeConfig.timeStopHudY / 1000;
-        int panelAlpha = 0xA0000000 | ((int) (0xD8 * strength) << 16)
-                | ((int) (0x9A * strength) << 8) | (int) (0x35 * strength);
-        context.fill(panelX, panelY, panelX + panelW, panelY + 30, panelAlpha);
-        context.fill(panelX, panelY, panelX + panelW, panelY + 2, 0xFFFFC94F);
-        context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.literal("THE WORLD"), panelX + panelW / 2, panelY + 5, 0xFFFFD76A);
-        String time = String.format(Locale.ROOT, "%.1fs", ticksLeft / 20.0);
-        context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.literal(time), panelX + panelW / 2, panelY + 17, 0xFFFFF0C0);
-
-        int barW = 120;
-        int barX = panelX + (panelW - barW) / 2;
-        int barY = panelY + 34;
-        context.fill(barX, barY, barX + barW, barY + 2, 0x66302008);
-        context.fill(barX, barY, barX + (int) (barW * progress), barY + 2, 0xFFFFD45A);
-
     }
 
     private static void drawClock(DrawContext context, int cx, int cy, int tick, int color) {
