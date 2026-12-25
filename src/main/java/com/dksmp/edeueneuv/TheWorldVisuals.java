@@ -15,6 +15,10 @@ public final class TheWorldVisuals {
 
     public static void drawTimeStop(DrawContext ctx, int width, int height, int ticks, float strength) {
         drawPixelFire(ctx, width, height, strength, ticks);
+        int clockSize = Math.max(1, Math.min(5, EdeConfig.timeStopClockSize));
+        int clockX = (width - 1) * EdeConfig.timeStopHudX / 1000;
+        int clockY = (height - 1) * EdeConfig.timeStopHudY / 1000;
+        drawClock(ctx, clockX, clockY, ticks, 0xFFF1B8C4, 0xFFC51D3C, clockSize);
         int phase = Math.floorMod(ticks, 120);
         if (phase >= 22 && phase <= 58) {
             float fade = Math.min(1f, Math.min((phase - 22) / 7f, (58 - phase) / 7f));
@@ -129,20 +133,20 @@ public final class TheWorldVisuals {
         ctx.fill(cx - 3 * scale, cy, cx + 3 * scale, cy + scale, highlight);
     }
 
-    private static void drawClock(DrawContext ctx, int cx, int cy, int tick, int face, int accent) {
-        int r = 9;
+    public static void drawClock(DrawContext ctx, int cx, int cy, int tick, int face, int accent, int scale) {
+        int r = 9 * scale;
         for (int i = 0; i < 12; i++) {
             double a = i * Math.PI / 6.0;
             int x = cx + (int)Math.round(Math.sin(a) * r);
             int y = cy - (int)Math.round(Math.cos(a) * r);
-            ctx.fill(x - 1, y - 1, x + 1, y + 1, face);
+            ctx.fill(x - scale, y - scale, x + scale, y + scale, face);
         }
-        ctx.fill(cx - 1, cy - 1, cx + 1, cy + 1, accent);
-        drawHand(ctx, cx, cy, (tick % 20) * Math.PI / 10.0, 7, accent);
-        drawHand(ctx, cx, cy, (tick % 240) * Math.PI / 120.0, 5, face);
+        ctx.fill(cx - scale, cy - scale, cx + scale, cy + scale, accent);
+        drawHand(ctx, cx, cy, (tick % 20) * Math.PI / 10.0, 7 * scale, accent, scale);
+        drawHand(ctx, cx, cy, (tick % 240) * Math.PI / 120.0, 5 * scale, face, scale);
     }
 
-    private static void drawHand(DrawContext ctx, int cx, int cy, double angle, int length, int color) {
+    private static void drawHand(DrawContext ctx, int cx, int cy, double angle, int length, int color, int scale) {
         int x2 = cx + (int)Math.round(Math.sin(angle) * length);
         int y2 = cy - (int)Math.round(Math.cos(angle) * length);
         int steps = Math.max(Math.abs(x2 - cx), Math.abs(y2 - cy));
@@ -150,7 +154,7 @@ public final class TheWorldVisuals {
             float t = steps == 0 ? 0f : i / (float)steps;
             int x = Math.round(cx + (x2 - cx) * t);
             int y = Math.round(cy + (y2 - cy) * t);
-            ctx.fill(x, y, x + 1, y + 1, color);
+            ctx.fill(x, y, x + scale, y + scale, color);
         }
     }
 
