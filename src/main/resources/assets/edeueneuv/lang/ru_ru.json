@@ -14,5 +14,6 @@
   "hud.edeueneuv.sandevistan_ready": "САНДЕВИСТАН // ГОТОВ",
   "hud.edeueneuv.sandevistan_timer": "САНДЕВИСТАН // %sс",
   "key.edeueneuv.dodge": "Автоуклонение (H: включить / выключить)",
-  "key.edeueneuv.clairvoyance": "Ясновидение (N: открыть / закрыть)"
+  "key.edeueneuv.clairvoyance": "Ясновидение (N: открыть / закрыть)",
+  "key.edeueneuv.mode_wheel": "Колесо режимов"
 }
