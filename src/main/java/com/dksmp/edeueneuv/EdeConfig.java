@@ -36,7 +36,6 @@ public final class EdeConfig {
     public static String activeBuild = "standard";
     /** Wheel selection: 0 D4C, 1 Requiem, 2 Black Hole, 3 Non Limits. */
     public static int selectedBuild = 0;
-        boolean d4cBlink = true;
     public static boolean d4cBlink = true;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -50,6 +49,7 @@ public final class EdeConfig {
         int moodyHudX = 8, moodyHudY = 8;
         String activeBuild = "standard";
         int selectedBuild = 0;
+        boolean d4cBlink = true;
         boolean timeStopAutoCommands = true, timeStopVisuals = true, timeStopClockSound = true;
     }
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("edeueneuv.json"); }
