@@ -28,6 +28,12 @@ public final class BuildWheelScreen extends Screen {
         return false;
     }
 
+    /** Disable vanilla menu blur behind the wheel. */
+    @Override
+    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        // Intentionally empty: no blur shader and no vanilla dim overlay.
+    }
+
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         int w = this.width;
