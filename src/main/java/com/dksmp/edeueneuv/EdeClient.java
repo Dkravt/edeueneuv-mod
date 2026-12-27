@@ -38,6 +38,7 @@ public class EdeClient implements ClientModInitializer {
                 "key.edeueneuv.skill1", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.edeueneuv"));
         buildWheelKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.build_wheel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "category.edeueneuv"));
+        FlagFlight.registerKey();
 
         Sandevistan.registerKey();
         ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
@@ -46,11 +47,13 @@ public class EdeClient implements ClientModInitializer {
             ClientState.reset();
             EyeArrow.reset();
             Sandevistan.reset();
+            FlagFlight.reset(client);
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
         EyeRenderer.register();
         SandRenderer.register();
+        FlagFlightRenderer.register();
     }
 
     private static boolean isShiftDown(MinecraftClient client) {
@@ -69,8 +72,11 @@ public class EdeClient implements ClientModInitializer {
             ClientState.reset();
             EyeArrow.reset();
             Sandevistan.reset();
+            FlagFlight.reset(client);
             return;
         }
+
+        FlagFlight.tick(client);
 
         while (buildWheelKey.wasPressed()) {
             if (client.currentScreen == null) client.setScreen(new BuildWheelScreen());
