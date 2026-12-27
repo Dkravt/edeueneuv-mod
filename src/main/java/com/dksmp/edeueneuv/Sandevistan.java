@@ -39,9 +39,7 @@ import java.util.List;
 public final class Sandevistan {
 
     /** Сколько тиков надо держать кнопку, чтобы включилась версия с блинком (0.5 секунды). */
-    private static final int HOLD_TICKS = 10;
     /** Страховка: блинк сам отпускается через 30 секунд (чтобы очередь пакетов не росла бесконечно). */
-    private static final int BLINK_MAX_TICKS = 600;
     /** Обычный режим автоматически выключается через 60 секунд. */
     private static final int NORMAL_MAX_TICKS = 1200;
     /** Стартовая скорость разгона, блоков в секунду. */
@@ -51,11 +49,7 @@ public final class Sandevistan {
     /** Расстояние между центрами обычных копий: около 0,6 блока свободного места между моделями. */
     private static final double GHOST_SPACING = 1.2;
     /** Blink: интервал появления плавно сокращается с 3 секунд до максимума 1,3 секунды. */
-    private static final int BLINK_GHOST_START_INTERVAL = 60;
-    private static final int BLINK_GHOST_MIN_INTERVAL = 26;
-    private static final int BLINK_GHOST_LIMIT = 140;
     /** Скорость возврата застывших копий к игроку, блоков за тик. */
-    private static final double BLINK_GHOST_RETURN_SPEED = 1.5;
     /** Ограничивает число интерполированных копий за один тик при резких скачках позиции. */
     private static final int MAX_GHOSTS_PER_TICK = 12;
     /** Сколько тиков живёт мой афтеримидж. */
@@ -141,21 +135,14 @@ public final class Sandevistan {
     }
 
     public static boolean normalActive = false;
-    public static boolean blinkActive = false;
-    public static final List<Packet<?>> queue = new ArrayList<>();
     public static final ArrayDeque<Ghost> ownGhosts = new ArrayDeque<>();
 
     private static KeyBinding key;
     private static float heat = 0.0f;
     private static boolean overheated = false;
     private static int overheatLockTicks = 0;
-    private static KeyBinding cyberKey;
-    private static KeyBinding irritationKey;
     private static int cyberpsychosis = 0;
-    private static int cyberKeyCooldown = 0;
-    private static int cyberPulseTicks = 0;
     private static boolean phantomActive = false;
-    private static boolean phantomVoluntary = false;
     private static boolean phantomFleeing = false;
     private static int phantomTicksRemaining = 0;
     private static int phantomCautiousTicks = 0;
@@ -168,16 +155,10 @@ public final class Sandevistan {
     private static Vec3d phantomLastDirection = new Vec3d(0, 0, 1);
     private static Input phantomSavedInput = null;
     private static Input phantomLockedInput = null;
-    private static boolean pressLatched = false;
-    private static boolean blockUntilRelease = false;
-    private static int holdTicks = 0;
-    private static int blinkTicks = 0;
     private static int activeTicks = 0;
     private static double speed = 0.0;
     private static Vec3d lastPos = null;
     private static Vec3d lastGhostPos = null;
-    private static boolean returningBlinkGhosts = false;
-    private static int blinkGhostTimer = 0;
     /** Сколько тиков прошло с включения (для обводки вокруг тебя), -1 = обводки нет. */
     private static int outlineTick = -1;
     private static float tint = 0f;
@@ -187,10 +168,6 @@ public final class Sandevistan {
     public static void registerKey() {
         key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.edeueneuv.skill2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.edeueneuv"));
-        cyberKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.edeueneuv.cyber_control", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.edeueneuv"));
-        irritationKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.edeueneuv.irritation", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.edeueneuv"));
     }
 
     /** Голубой афтеримидж на месте, откуда отскочил (пассивный уворот). */
@@ -215,21 +192,13 @@ public final class Sandevistan {
     }
 
     public static boolean active() {
-        return normalActive || blinkActive;
+        return normalActive;
     }
 
     public static void reset() {
         normalActive = false;
-        blinkActive = false;
-        queue.clear();
         ownGhosts.clear();
-        holdTicks = 0;
-        pressLatched = false;
-        blockUntilRelease = false;
         lastGhostPos = null;
-        returningBlinkGhosts = false;
-        blinkGhostTimer = 0;
-        blinkTicks = 0;
         activeTicks = 0;
         speed = 0.0;
         lastPos = null;
@@ -238,9 +207,6 @@ public final class Sandevistan {
         heat = 0.0f;
         overheated = false;
         overheatLockTicks = 0;
-        cyberpsychosis = 0;
-        cyberKeyCooldown = 0;
-        cyberPulseTicks = 0;
         stopPhantom(MinecraftClient.getInstance().player);
         phantomActive = false;
         phantomFleeing = false;
@@ -260,69 +226,18 @@ public final class Sandevistan {
         }
 
         if (phantomActive) {
-            if (phantomVoluntary && !ClientState.rewinding && client.currentScreen == null) {
-                while (cyberKey.wasPressed()) {
-                    phantomActive = false;
-                    phantomFleeing = false;
-                    stopPhantom(player);
-                    player.sendMessage(net.minecraft.text.Text.literal("Раздражение остановлено"), true);
-                }
-            }
-            if (phantomActive) tickPhantom(client, player);
+            tickPhantom(client, player);
             return;
         }
 
         tickOverheat(client);
-        if (cyberKeyCooldown > 0) cyberKeyCooldown--;
-        if (cyberPulseTicks > 0) cyberPulseTicks--;
-        while (cyberKey.wasPressed()) {
-            if (client.currentScreen == null && cyberKeyCooldown == 0 && cyberpsychosis > 0) {
-                cyberpsychosis = cyberpsychosis / 2;
-                cyberKeyCooldown = 100;
-                cyberPulseTicks = 12;
-            }
-        }
-        while (irritationKey.wasPressed()) {
-            if (client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying
-                    && !overheated && cyberpsychosis >= 34 && cyberpsychosis < 100) {
-                startVoluntaryPhantom(client, player);
-                return;
-            }
-        }
-        boolean allowed = client.currentScreen == null && !ClientState.rewinding && !EyeArrow.flying && !overheated;
-        boolean pressed = key.isPressed() && allowed;
-        while (key.wasPressed()) {
-            // нажатия считаем сами (нажать / зажать), поэтому тут просто съедаем
+        boolean allowed = client.currentScreen == null && !ClientState.rewinding
+                && !EyeArrow.flying && !overheated;
+        while (key != null && key.wasPressed()) {
+            if (allowed) toggleNormal();
         }
 
-        if (pressed) {
-            if (!pressLatched) {
-                pressLatched = true;
-                holdTicks = 0;
-                if (blinkActive) {
-                    endBlink(client);
-                    blockUntilRelease = true;
-                }
-            }
-            if (!blockUntilRelease) {
-                holdTicks++;
-                if (holdTicks == HOLD_TICKS) {
-                    startBlink(client);
-                    blockUntilRelease = true;
-                }
-            }
-        } else {
-            if (pressLatched && !blockUntilRelease && holdTicks > 0 && holdTicks < HOLD_TICKS) {
-                toggleNormal();
-            }
-            pressLatched = false;
-            blockUntilRelease = false;
-            holdTicks = 0;
-        }
-
-        if (active()) {
-            drive(player);
-        }
+        if (active()) drive(player);
     }
 
     private static void toggleNormal() {
@@ -339,38 +254,6 @@ public final class Sandevistan {
             outlineTick = 0;
             EdeSounds.playSandevistanOn(MinecraftClient.getInstance());
         }
-    }
-
-    private static void startBlink(MinecraftClient client) {
-        if (overheated) return;
-        normalActive = false;
-        blinkActive = true;
-        returningBlinkGhosts = false;
-        blinkGhostTimer = 0;
-        blinkTicks = 0;
-        activeTicks = 0;
-        queue.clear();
-        ownGhosts.clear();
-        lastGhostPos = null;
-        speed = 0.0;
-        outlineTick = 0;
-        EdeSounds.playSandevistanOn(client);
-    }
-
-    private static void endBlink(MinecraftClient client) {
-        blinkActive = false;
-        returningBlinkGhosts = !ownGhosts.isEmpty();
-        blinkGhostTimer = 0;
-        EdeSounds.playSandevistanOff(client);
-        activeTicks = 0;
-        speed = 0.0;
-        ClientPlayNetworkHandler handler = client.getNetworkHandler();
-        if (handler != null) {
-            for (Packet<?> packet : queue) {
-                handler.sendPacket(packet);
-            }
-        }
-        queue.clear();
     }
 
     private static boolean cannotDrive(ClientPlayerEntity player) {
@@ -422,28 +305,25 @@ public final class Sandevistan {
         double moved = prev == null ? 0.0 : Math.hypot(pos.x - prev.x, pos.z - prev.z);
         lastPos = pos;
 
-        // Автоматическое завершение: обычный режим — 60 секунд, блинк — 30 секунд.
-        if (active()) {
+        // Обычный Сандевистан автоматически выключается через 60 секунд.
+        if (normalActive) {
             activeTicks++;
-            int duration = blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS;
-            if (activeTicks >= duration) {
-                if (normalActive) EdeSounds.playSandevistanOff(client);
+            if (activeTicks >= NORMAL_MAX_TICKS) {
                 normalActive = false;
-                if (blinkActive) endBlink(client);
                 activeTicks = 0;
                 cyberpsychosis = Math.min(100, cyberpsychosis + 34);
                 startPhantomIfReady(client, player);
                 speed = 0.0;
+                EdeSounds.playSandevistanOff(client);
             }
         }
 
         // Нагрев: активный режим нагревает имплант, выключенный — охлаждает.
         if (active()) {
-            heat = Math.min(100.0f, heat + (blinkActive ? 0.10f : 0.075f));
+            heat = Math.min(100.0f, heat + 0.075f);
             if (heat >= 100.0f) {
                 if (normalActive) EdeSounds.playSandevistanOff(client);
                 normalActive = false;
-                if (blinkActive) endBlink(client);
                 overheated = true;
                 overheatLockTicks = 200;
                 cyberpsychosis = Math.min(100, cyberpsychosis + 34);
@@ -454,62 +334,9 @@ public final class Sandevistan {
             heat = Math.max(0.0f, heat - 0.30f);
         }
 
-        // Блинк сам отпускается через 30 секунд
-        if (blinkActive) {
-            blinkTicks++;
-            if (blinkTicks >= BLINK_MAX_TICKS) {
-                endBlink(client);
-            }
-        }
-
-        // После Blink все застывшие копии быстро стягиваются к игроку с любой дистанции.
-        if (returningBlinkGhosts) {
-            ArrayDeque<Ghost> moving = new ArrayDeque<>();
-            for (Ghost g : ownGhosts) {
-                Vec3d offset = pos.subtract(g.pos);
-                double distance = offset.length();
-                if (distance <= BLINK_GHOST_RETURN_SPEED) continue;
-                Vec3d next = g.pos.add(offset.multiply(BLINK_GHOST_RETURN_SPEED / distance));
-                moving.addLast(new Ghost(next, g.yaw, g.swing, g.pose, g.pitch,
-                        g.width, g.height, g.color, g.dodgeGhost, g.headYaw,
-                        g.limbPos, g.limbSpeed, g.entityAge, g.velocity, g.sprinting, g.sneaking, g.onGround));
-            }
-            ownGhosts.clear();
-            ownGhosts.addAll(moving);
-            if (ownGhosts.isEmpty()) returningBlinkGhosts = false;
-        } else {
-            // Обычные копии постепенно исчезают; во время Blink они стоят неподвижно.
-            Iterator<Ghost> it = ownGhosts.iterator();
-            while (it.hasNext()) {
-                Ghost g = it.next();
-                if (!blinkActive) g.age++;
-                if (g.age > GHOST_LIFE) it.remove();
-            }
-        }
-        // Снимок анимации делается в момент создания копии, а не во время её последующего рендера.
         if (!active()) {
             lastGhostPos = null;
-            blinkGhostTimer = 0;
-        } else if (blinkActive) {
-            blinkGhostTimer++;
-            if (moved3d > 0.05) {
-                double progress = Math.min(1.0, blinkTicks / (double) BLINK_MAX_TICKS);
-                int interval = (int) Math.round(BLINK_GHOST_START_INTERVAL
-                        - (BLINK_GHOST_START_INTERVAL - BLINK_GHOST_MIN_INTERVAL) * progress);
-                if (blinkGhostTimer >= interval) {
-                    EntityPose pose = player.getPose();
-                    int poseKind = pose == EntityPose.FALL_FLYING ? 3
-                            : (pose == EntityPose.SWIMMING ? 2 : (pose == EntityPose.CROUCHING ? 1 : 0));
-                    float limbPos = player.limbAnimator.getPos();
-                    float limbSpeed = Math.min(1f, player.limbAnimator.getSpeed());
-                    float swing = (float) Math.toDegrees(Math.cos(limbPos * 0.6662f) * 1.4f * limbSpeed);
-                    ownGhosts.addLast(new Ghost(pos, player.bodyYaw, swing, poseKind, player.getPitch(),
-                            0.6f, 1.8f, nextColor(), false, player.headYaw,
-                            limbPos, limbSpeed, player.age, player.getVelocity(), player.isSprinting(), poseKind == 1, player.isOnGround()));
-                    blinkGhostTimer = 0;
-                    while (ownGhosts.size() > BLINK_GHOST_LIMIT) ownGhosts.removeFirst();
-                }
-            }
+        } else if (moved3d > 0.05) {
         } else if (moved3d > 0.05) {
             if (lastGhostPos == null) lastGhostPos = prev == null ? pos : prev;
             Vec3d segmentStart = lastGhostPos;
@@ -561,7 +388,6 @@ public final class Sandevistan {
         if (cyberpsychosis < 100 || phantomActive) return;
         cyberpsychosis = 0;
         phantomActive = true;
-        phantomVoluntary = false;
         phantomFleeing = false;
         phantomTicksRemaining = 1200; // 60 секунд
         phantomCautiousTicks = 0;
@@ -845,15 +671,11 @@ public final class Sandevistan {
         int panelAlpha = switch (hudMode) { case 1 -> 0x55; case 2 -> 0x20; default -> 0x99; };
         int frameAlpha = switch (hudMode) { case 1 -> 0x88; case 2 -> 0x44; default -> 0xFF; };
 
-        int remainingTicks = active()
-                ? Math.max(0, (blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS) - activeTicks) : 0;
-        int duration = blinkActive ? BLINK_MAX_TICKS : NORMAL_MAX_TICKS;
+        int remainingTicks = active() ? Math.max(0, NORMAL_MAX_TICKS - activeTicks) : 0;
         int timePercent = active() ? Math.max(0, Math.min(100, remainingTicks * 100 / duration)) : 100;
         net.minecraft.text.Text statusText = active()
                 ? net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_timer", (remainingTicks + 19) / 20)
                 : net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_ready");
-        net.minecraft.text.Text cyberText = net.minecraft.text.Text.translatable(
-                "hud.edeueneuv.cyber", Math.min(3, (cyberpsychosis + 33) / 34));
 
         // Режим 3 скрывает только мини-меню; способности и экранные эффекты остаются активны.
         if (hudMode != 3) {
@@ -870,14 +692,13 @@ public final class Sandevistan {
             ctx.fill(barX, y + 19, barX + barWidth * timePercent / 100, y + 29, overheated ? 0xFFFF5555 : 0xFF20D66B);
             ctx.fill(barX, y + 19, barX + barWidth, y + 20, frame);
 
-            ctx.drawText(client.textRenderer, cyberText, x + 8, y + 34,
-                    cyberPulseTicks > 0 ? 0xFFFFFFFF : 0xFFFF6677, true);
+            ctx.drawText(client.textRenderer, net.minecraft.text.Text.translatable("hud.edeueneuv.cyber", Math.min(3, (cyberpsychosis + 33) / 34)), x + 8, y + 34, 0xFFFF6677, true);
             ctx.fill(barX, y + 47, barX + barWidth, y + 57, (panelAlpha << 24) | 0x00251216);
             int cyberPercent = Math.max(0, Math.min(100, cyberpsychosis));
             ctx.fill(barX, y + 47, barX + barWidth * cyberPercent / 100, y + 57, 0xFFB9273E);
             ctx.fill(barX, y + 47, barX + barWidth, y + 48, frame);
 
-            if (cyberPulseTicks > 0) {
+            if (false) {
                 ctx.drawText(client.textRenderer,
                         net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
                         x + panelWidth - client.textRenderer.getWidth(net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced")) - 8,
