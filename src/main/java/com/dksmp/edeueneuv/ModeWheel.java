@@ -38,8 +38,8 @@ public final class ModeWheel {
 
     public static void tick(MinecraftClient client) {
         while (key != null && key.wasPressed()) {
-            if (client.currentScreen == null) client.setScreen(new ModeWheelScreen());
-            else if (client.currentScreen instanceof ModeWheelScreen) client.setScreen(null);
+            if (client.currentScreen == null) client.setScreen(new BuildWheelScreen());
+            else if (client.currentScreen instanceof BuildWheelScreen) client.setScreen(null);
         }
     }
 
@@ -51,7 +51,7 @@ public final class ModeWheel {
         double dx = x - client.getWindow().getScaledWidth() / 2.0;
         double dy = y - client.getWindow().getScaledHeight() / 2.0;
         if (dx * dx + dy * dy > 24.0 * 24.0) return false;
-        client.setScreen(new ModeWheelScreen());
+        client.setScreen(new BuildWheelScreen());
         return true;
     }
 
