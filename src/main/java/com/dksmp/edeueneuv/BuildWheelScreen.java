@@ -113,6 +113,13 @@ public final class BuildWheelScreen extends Screen {
         }
     }
 
+    private static void drawCircle(DrawContext ctx, int cx, int cy, int r, int color) {
+        for (int y = -r; y <= r; y++) {
+            int x = (int) Math.sqrt(Math.max(0, r * r - y * y));
+            ctx.fill(cx - x, cy + y, cx + x + 1, cy + y + 1, color);
+        }
+    }
+
     private static void drawSectorOutline(DrawContext ctx, int cx, int cy, int inner, int outer, int sector) {
         // Белые границы сектора и внешняя дуга; короткие отрезки дают пиксельный вид.
         double start = switch (sector) { case 0 -> -90; case 1 -> 0; case 2 -> 90; default -> 180; };
