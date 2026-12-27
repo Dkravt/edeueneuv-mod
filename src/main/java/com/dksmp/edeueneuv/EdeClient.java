@@ -55,6 +55,7 @@ public class EdeClient implements ClientModInitializer {
         TimeStop.registerKey();
         Clairvoyance.registerKey();
         ModeWheel.registerKey();
+        FlagFlight.registerKey();
 
         ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(EdeClient::onTick);
@@ -66,12 +67,14 @@ public class EdeClient implements ClientModInitializer {
             TimeStop.onDisconnect(client);
             PassiveDodge.reset();
             Clairvoyance.reset();
+            FlagFlight.reset(client);
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
         EyeRenderer.register();
         SandRenderer.register();
         Clairvoyance.registerRenderer();
+        FlagFlightRenderer.register();
     }
 
     private static boolean isShiftDown(MinecraftClient client) {
@@ -86,6 +89,7 @@ public class EdeClient implements ClientModInitializer {
 
     private static void onTick(MinecraftClient client) {
         ModeWheel.tick(client);
+        FlagFlight.tick(client);
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
             ClientState.reset();
@@ -95,6 +99,7 @@ public class EdeClient implements ClientModInitializer {
             TimeStop.reset();
             PassiveDodge.reset();
             Clairvoyance.reset();
+            FlagFlight.reset(client);
             return;
         }
 
