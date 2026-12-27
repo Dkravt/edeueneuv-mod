@@ -14,9 +14,15 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
-/** Локальный белый флаг D4C с мягкой волной по полотну. */
+/**
+ * Горизонтально летящее пиксельное полотнище D4C.
+ * Рисунок повторяет мотив R3: тёмный фон, бордовая окантовка,
+ * чёрный круг и красные песочные часы в центре.
+ */
 public final class FlagFlightRenderer {
     private static final Identifier WHITE = Identifier.of("minecraft", "textures/block/white_concrete.png");
+    private static final int X_CELLS = 10;
+    private static final int Z_CELLS = 12;
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(FlagFlightRenderer::render);
@@ -40,41 +46,60 @@ public final class FlagFlightRenderer {
         VertexConsumer buffer = consumers.getBuffer(layer);
 
         matrices.push();
-        matrices.translate(pos.x - camera.x, pos.y - camera.y + 0.72, pos.z - camera.z);
+        matrices.translate(pos.x - camera.x, pos.y - camera.y + 1.05, pos.z - camera.z);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         Matrix4f m = matrices.peek().getPositionMatrix();
 
-        // Тонкая тёмно-серая древка и маленький наконечник.
-        Models.box(buffer, m, -0.34f, -0.03f, -0.205f, -0.315f, 0.78f, -0.185f,
-                75, 78, 84, 255, false);
-        Models.box(buffer, m, -0.365f, 0.72f, -0.22f, -0.29f, 0.80f, -0.17f,
-                145, 148, 154, 255, false);
-
-        // Красно-белое полосатое полотно: три горизонтальные полосы, каждая из шести волнистых секций.
-        for (int row = 0; row < 3; row++) {
-            float y1 = 0.23f + row * 0.165f;
-            float y2 = y1 + 0.17f;
-            int red = row == 1 ? 245 : 178;
-            int green = row == 1 ? 242 : 24;
-            int blue = row == 1 ? 238 : 38;
-            for (int i = 0; i < 6; i++) {
-                float x1 = -0.315f + i * 0.102f;
-                float x2 = x1 + 0.108f;
-                float wave1 = (float) Math.sin(time * 3.0 - i * 0.62) * (0.018f + i * 0.006f);
-                float wave2 = (float) Math.sin(time * 3.0 - (i + 1) * 0.62) * (0.018f + (i + 1) * 0.006f);
-                float sway = (float) Math.sin(time * 1.6) * 0.018f;
-                float z1 = -0.18f + wave1 + sway;
-                float z2 = -0.18f + wave2 + sway;
-                Models.box(buffer, m, x1, y1 + wave1 * 0.35f, z1 - 0.008f,
-                        x2, y2 + wave2 * 0.35f, z2 + 0.008f,
-                        red, green, blue, 255, false);
+        // Полотно лежит горизонтально и тянется за игроком; вертикальной древки нет.
+        for (int z = 0; z < Z_CELLS; z++) {
+            float wave = (float) Math.sin(time * 3.2 - z * 0.48) * (0.018f + z * 0.0025f);
+            float flutter = (float) Math.sin(time * 1.7 - z * 0.24) * 0.012f;
+            for (int x = 0; x < X_CELLS; x++) {
+                int[] color = pixelColor(x, z);
+                float x1 = -0.48f + x * 0.096f;
+                float x2 = x1 + 0.099f;
+                float z1 = -0.62f - z * 0.078f;
+                float z2 = z1 - 0.082f;
+                float y = wave + flutter;
+                Models.box(buffer, m, x1, y - 0.012f, z2,
+                        x2, y + 0.012f, z1,
+                        color[0], color[1], color[2], 255, false);
             }
         }
-        matrices.pop();
 
+        matrices.pop();
         if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw(layer);
         }
+    }
+
+    private static int[] pixelColor(int x, int z) {
+        int cx = 4;
+        int cz = 5;
+        int dx = x - cx;
+        int dz = z - cz;
+        int radius = dx * dx + dz * dz;
+
+        // Тёмный сливово-бордовый фон с пиксельной рамкой.
+        if (x == 0 || x == X_CELLS - 1 || z == 0 || z == Z_CELLS - 1) {
+            return new int[]{112, 8, 55};
+        }
+        if (radius <= 12) {
+            // Чёрное ядро с тонкой красной окружностью.
+            if (radius >= 9) return new int[]{126, 8, 48};
+            // Пиксельные песочные часы внутри ядра.
+            if ((x == 4 && z >= 3 && z <= 8)
+                    || (x == 5 && z >= 3 && z <= 8)
+                    || (z == 3 && x >= 3 && x <= 6)
+                    || (z == 8 && x >= 3 && x <= 6)
+                    || (z == 4 && (x == 3 || x == 6))
+                    || (z == 7 && (x == 3 || x == 6))) {
+                return new int[]{145, 12, 25};
+            }
+            return new int[]{5, 3, 9};
+        }
+        if ((x + z) % 4 == 0) return new int[]{54, 7, 35};
+        return new int[]{30, 5, 25};
     }
 
     private FlagFlightRenderer() {}
