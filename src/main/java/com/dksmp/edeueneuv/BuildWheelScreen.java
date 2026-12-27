@@ -4,7 +4,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.particle.ParticleTypes;
 import org.lwjgl.glfw.GLFW;
 
@@ -54,8 +53,8 @@ public final class BuildWheelScreen extends Screen {
         }
 
         // Контур чёрной дыры и центральная тёмная область.
-        drawCircle(ctx, cx, cy, radius, 0xFF08090D);
-        drawCircle(ctx, cx, cy, radius - 2, 0xFF242832);
+        drawCircleOutline(ctx, cx, cy, radius, 0xFF08090D);
+        drawCircleOutline(ctx, cx, cy, radius - 2, 0xFF242832);
         ctx.fill(cx - inner, cy - inner, cx + inner, cy + inner, 0xFF030407);
         drawCircle(ctx, cx, cy, inner, 0xFF555B66);
         drawCircle(ctx, cx, cy, inner - 2, 0xFF050609);
@@ -102,10 +101,11 @@ public final class BuildWheelScreen extends Screen {
         return dx >= 0 ? 1 : 2;
     }
 
-    private static void drawCircle(DrawContext ctx, int cx, int cy, int r, int color) {
+    private static void drawCircleOutline(DrawContext ctx, int cx, int cy, int r, int color) {
         for (int y = -r; y <= r; y++) {
             int x = (int) Math.sqrt(Math.max(0, r * r - y * y));
-            ctx.fill(cx - x, cy + y, cx + x + 1, cy + y + 1, color);
+            ctx.fill(cx - x, cy + y, cx - x + 2, cy + y + 1, color);
+            ctx.fill(cx + x - 1, cy + y, cx + x + 1, cy + y + 1, color);
         }
     }
 
