@@ -303,6 +303,6 @@ public class EdeClient implements ClientModInitializer {
         TimeStop.drawHud(ctx, client, w, h);
         WorldTeleport.drawHud(ctx, client, w, h);
         PassiveDodge.drawHud(ctx, w, h);
-
+        ModeWheel.drawHud(ctx, w, h);
     }
 }

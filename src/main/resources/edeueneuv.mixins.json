@@ -6,6 +6,7 @@
     "CameraMixin",
     "ClientCommonNetworkHandlerMixin",
     "MinecraftClientMixin",
+    "ModeWheelMouseMixin",
     "EntityMixin"
   ]
 }
