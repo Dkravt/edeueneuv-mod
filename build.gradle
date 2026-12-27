@@ -18,6 +18,7 @@ repositories {
             artifact()
         }
     }
+    maven { url = 'https://maven.kosmx.dev/' }
 }
 
 dependencies {
@@ -25,6 +26,9 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Player Animator: API compile-only, runtime-библиотека уже установлена у пользователя.
+    modCompileOnly "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_anim}"
 
     // Только для компиляции: сам Mod Menu у игрока свой
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
