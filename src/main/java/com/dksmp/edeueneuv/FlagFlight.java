@@ -22,6 +22,7 @@ public final class FlagFlight {
     private static double baseY;
     private static double maxY;
     private static boolean risingToCeiling;
+    private static boolean clientBlinkMode;
 
     public static void registerKey() {
         key = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
@@ -79,7 +80,8 @@ public final class FlagFlight {
         player.setNoGravity(true);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0f;
-        sendCommand(client, INVISIBILITY_GIVE);
+        clientBlinkMode = EdeConfig.d4cBlink;
+        if (!clientBlinkMode) sendCommand(client, INVISIBILITY_GIVE);
         player.sendMessage(Text.literal("§fD4C: §7Flag Flight включён"), true);
     }
 
@@ -92,7 +94,8 @@ public final class FlagFlight {
             player.fallDistance = 0f;
             if (clearEffect) player.sendMessage(Text.literal("§7D4C: Flag Flight выключен"), true);
         }
-        if (clearEffect) sendCommand(client, INVISIBILITY_CLEAR);
+        if (clearEffect && !clientBlinkMode) sendCommand(client, INVISIBILITY_CLEAR);
+        clientBlinkMode = false;
     }
 
     private static void sendCommand(MinecraftClient client, String command) {
@@ -102,6 +105,7 @@ public final class FlagFlight {
     }
 
     public static boolean isActive() { return active; }
+    public static boolean isClientBlinkActive() { return active && clientBlinkMode; }
     public static double getBaseY() { return baseY; }
     public static double getMaxY() { return maxY; }
 
