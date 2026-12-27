@@ -647,7 +647,7 @@ public final class Sandevistan {
         int frameAlpha = switch (hudMode) { case 1 -> 0x88; case 2 -> 0x44; default -> 0xFF; };
 
         int remainingTicks = active() ? Math.max(0, NORMAL_MAX_TICKS - activeTicks) : 0;
-        int timePercent = active() ? Math.max(0, Math.min(100, remainingTicks * 100 / duration)) : 100;
+        int timePercent = active() ? Math.max(0, Math.min(100, remainingTicks * 100 / NORMAL_MAX_TICKS)) : 100;
         net.minecraft.text.Text statusText = active()
                 ? net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_timer", (remainingTicks + 19) / 20)
                 : net.minecraft.text.Text.translatable("hud.edeueneuv.sandevistan_ready");
