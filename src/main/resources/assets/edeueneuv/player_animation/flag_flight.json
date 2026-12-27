@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "uuid": "e8e38d6c-6a9d-4a87-a6e7-flagflight001",
+  "name": "d4c_flag_flight",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 20,
+    "stopTick": 20,
+    "isLoop": true,
+    "returnTick": 0,
+    "nsfw": false,
+    "degrees": false,
+    "moves": [
+      { "tick": 0, "easing": "INOUTSINE", "rightArm": { "x": -1.05, "z": -0.32 } },
+      { "tick": 10, "easing": "INOUTSINE", "rightArm": { "x": -1.12, "z": -0.38 } },
+      { "tick": 20, "easing": "INOUTSINE", "rightArm": { "x": -1.05, "z": -0.32 } },
+      { "tick": 0, "easing": "INOUTSINE", "leftArm": { "x": -0.82, "z": 0.25 } },
+      { "tick": 10, "easing": "INOUTSINE", "leftArm": { "x": -0.88, "z": 0.30 } },
+      { "tick": 20, "easing": "INOUTSINE", "leftArm": { "x": -0.82, "z": 0.25 } },
+      { "tick": 0, "easing": "INOUTSINE", "body": { "pitch": 0.08 } },
+      { "tick": 10, "easing": "INOUTSINE", "body": { "pitch": 0.12 } },
+      { "tick": 20, "easing": "INOUTSINE", "body": { "pitch": 0.08 } }
+    ]
+  }
+}
