@@ -53,12 +53,9 @@ public final class FlagFlight {
         }
 
         while (key != null && key.wasPressed()) {
-            if (EdeConfig.selectedBuild != 0) {
-                player.sendMessage(Text.literal("Flag Flight доступен только в билде D4C"), true);
-            } else if (active) {
-                stop(client, player, true);
-            } else {
-                start(client, player);
+            if (EdeConfig.selectedBuild == 0) {
+                if (active) stop(client, player, true);
+                else start(client, player);
             }
         }
 
