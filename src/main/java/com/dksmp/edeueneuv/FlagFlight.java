@@ -31,6 +31,7 @@ public final class FlagFlight {
     private static boolean active;
     private static double baseY;
     private static double maxY;
+    private static boolean risingToCeiling;
     private static ClientPlayerEntity animationOwner;
     private static ModifierLayer<IAnimation> animationLayer;
 
@@ -47,7 +48,7 @@ public final class FlagFlight {
             return;
         }
 
-        if (active && EdeConfig.selectedBuild != 0) {
+        if (active && (!player.isAlive() || EdeConfig.selectedBuild != 0)) {
             stop(client, player, true);
         }
 
@@ -73,12 +74,17 @@ public final class FlagFlight {
         if (horizontal.lengthSquared() > 1.0) horizontal = horizontal.normalize();
 
         double vertical = 0.0;
-        if (client.options.jumpKey.isPressed() && player.getY() < maxY - 0.015) {
+        if (risingToCeiling && player.getY() < maxY - 0.015) {
+            // The flag lifts the player automatically to the chosen height, then holds position.
             vertical = VERTICAL_SPEED;
-        } else if (client.options.sneakKey.isPressed()) {
-            vertical = -VERTICAL_SPEED;
+        } else {
+            risingToCeiling = false;
+            if (client.options.sneakKey.isPressed()) vertical = -VERTICAL_SPEED;
         }
-        if (player.getY() + vertical > maxY) vertical = Math.max(0.0, maxY - player.getY());
+        if (player.getY() + vertical > maxY) {
+            vertical = Math.max(0.0, maxY - player.getY());
+            risingToCeiling = false;
+        }
         Vec3d movement = new Vec3d(horizontal.x * SPEED, vertical, horizontal.z * SPEED);
 
         player.move(MovementType.SELF, movement);
@@ -91,6 +97,7 @@ public final class FlagFlight {
         baseY = player.getY();
         // Activation while airborne (e.g. during a jump) grants the taller 6-block envelope.
         maxY = baseY + (player.isOnGround() ? 3.0 : 6.0);
+        risingToCeiling = true;
         player.setNoGravity(true);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0f;
@@ -101,6 +108,7 @@ public final class FlagFlight {
 
     private static void stop(MinecraftClient client, ClientPlayerEntity player, boolean clearEffect) {
         active = false;
+        risingToCeiling = false;
         if (player != null) {
             player.setNoGravity(false);
             player.setVelocity(Vec3d.ZERO);
@@ -151,6 +159,7 @@ public final class FlagFlight {
     public static void reset(MinecraftClient client) {
         if (active) stop(client, client.player, false);
         active = false;
+        risingToCeiling = false;
         animationOwner = null;
         animationLayer = null;
     }
