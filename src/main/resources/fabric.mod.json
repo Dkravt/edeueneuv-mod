@@ -20,6 +20,7 @@
     "fabric-api": "*"
   },
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "playeranimator": ">=2.0.1"
   }
 }
