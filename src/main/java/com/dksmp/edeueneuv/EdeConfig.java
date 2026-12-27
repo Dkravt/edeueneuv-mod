@@ -10,23 +10,16 @@ import java.nio.file.Path;
 
 /** Настройки мода. Файл: папка config/edeueneuv.json */
 public final class EdeConfig {
-
-    /** Скорость зелёной стрелы-глаза в блоках в секунду (5..60). */
     public static int eyeSpeed = 20;
-    /** Сколько секунд максимум летит глаз (2..20). */
     public static int eyeSeconds = 8;
-    /** Максимальная скорость Сандевистана в блоках в секунду (5..30). Разгон идёт от 5. */
     public static int sandMaxSpeed = 30;
-    /** Сколько копий сохраняет пассивное уклонение (4..20), как в прежней версии. */
     public static int sandGhosts = 12;
-    /** Сколько копий отображает шлейф Сандевистана (20..36). */
     public static int sandTrailGhosts = 28;
-    /** Пассивный уворот: от летящих в тебя стрел и снарядов отскакиваешь в сторону. */
     public static boolean passiveDodge = true;
-    /** Камера от лица настоящей стрелы, когда стреляешь из лука со стрелами. */
     public static boolean realArrowCam = true;
-    /** Сколько раз уже использовали возврат по кнопке X (каждый 30-й раз играет особый звук). */
     public static int rewindUses = 0;
+    /** Выбранный билд колеса: 0 D4C, 1 Requiem, 2 Black Hole, 3 Non Limits. */
+    public static int selectedBuild = 0;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -39,6 +32,7 @@ public final class EdeConfig {
         boolean realArrowCam = true;
         boolean passiveDodge = true;
         int rewindUses = 0;
+        int selectedBuild = 0;
     }
 
     private static Path path() {
@@ -62,9 +56,10 @@ public final class EdeConfig {
                 realArrowCam = d.realArrowCam;
                 passiveDodge = d.passiveDodge;
                 rewindUses = Math.max(0, d.rewindUses);
+                selectedBuild = clamp(d.selectedBuild, 0, 3);
             }
         } catch (Exception e) {
-            // Битый файл настроек: остаёмся на значениях по умолчанию
+            // Битый файл настроек: остаёмся на значениях по умолчанию.
         }
     }
 
@@ -78,10 +73,11 @@ public final class EdeConfig {
         d.realArrowCam = realArrowCam;
         d.passiveDodge = passiveDodge;
         d.rewindUses = rewindUses;
+        d.selectedBuild = selectedBuild;
         try {
             Files.writeString(path(), GSON.toJson(d));
         } catch (IOException e) {
-            // Не получилось сохранить: не страшно
+            // Не получилось сохранить: не страшно.
         }
     }
 
