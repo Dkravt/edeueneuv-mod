@@ -5,12 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 /** Pixelated crimson visual language shared by Time Stop and The World teleport. */
 public final class TheWorldVisuals {
     private static final int[] FIRE = {
-            0x090609, // black
-            0x4A0715, // dark red
-            0x790D2B, // burgundy
-            0xC51D3C, // red
-            0xE9A9B8, // pale pink
-            0xFFF4F5  // near white
+            0x090609, 0x4A0715, 0x790D2B, 0xC51D3C, 0xE9A9B8, 0xFFF4F5
     };
 
     public static void drawTimeStop(DrawContext ctx, int width, int height, int ticks, float strength) {
@@ -19,10 +14,6 @@ public final class TheWorldVisuals {
         int clockX = (width - 1) * EdeConfig.timeStopHudX / 1000;
         int clockY = (height - 1) * EdeConfig.timeStopHudY / 1000;
         drawClock(ctx, clockX, clockY, ticks, 0xFFF1B8C4, 0xFFC51D3C, clockSize);
-        int phase = Math.floorMod(ticks, 120);
-        if (phase >= 22 && phase <= 58) {
-            float fade = Math.min(1f, Math.min((phase - 22) / 7f, (58 - phase) / 7f));
-        }
     }
 
     public static void drawTeleport(DrawContext ctx, int width, int height, int ticksLeft) {
@@ -32,14 +23,12 @@ public final class TheWorldVisuals {
 
         int cx = width / 2;
         int cy = height / 2;
-
         int clockAlpha = (int)(strength * 235);
         int clock = (clockAlpha << 24) | 0x790D2B;
         int accent = (clockAlpha << 24) | 0xE9A9B8;
         drawClock(ctx, cx, cy + 2, elapsed, clock, accent, 1);
     }
 
-    /** Short, sparse pixel tongues with the full gradient inside each flame. */
     private static void drawPixelFire(DrawContext ctx, int w, int h, float strength, int tick) {
         if (strength <= 0f) return;
         final int cell = 4;
@@ -85,43 +74,6 @@ public final class TheWorldVisuals {
             int x = fromLeft ? edgeX + d : edgeX - d - cell;
             ctx.fill(x, y, x + cell, y + cell, color);
         }
-    }
-
-    private static void drawEye(DrawContext ctx, int cx, int cy, int scale, int alpha) {
-        String[] pixels = {
-                "....BBBBBBBBB....",
-                "..BBRRRRRRRRRBB..",
-                ".BRRWWWWWWWWWRRB.",
-                "BRRWWWWIIIIWWWRRB",
-                ".BRRWWWWIIIIWRRB.",
-                "..BBRRRRRRRRRBB..",
-                "....BBBBBBBBB...."
-        };
-        for (int y = 0; y < pixels.length; y++) {
-            for (int x = 0; x < pixels[y].length(); x++) {
-                char p = pixels[y].charAt(x);
-                if (p == '.') continue;
-                int rgb = switch (p) {
-                    case 'B' -> 0x4A0715;
-                    case 'R' -> 0xC51D3C;
-                    case 'W' -> 0xF1C5CE;
-                    case 'I' -> 0x17070D;
-                    default -> 0xFFFFFF;
-                };
-                int color = (Math.max(0, Math.min(255, alpha)) << 24) | rgb;
-                int px = cx - pixels[y].length() * scale / 2 + x * scale;
-                int py = cy - pixels.length * scale / 2 + y * scale;
-                ctx.fill(px, py, px + scale, py + scale, color);
-            }
-        }
-    }
-
-    private static void drawClosedEye(DrawContext ctx, int cx, int cy, int scale, int alpha) {
-        int a = Math.max(0, Math.min(255, alpha));
-        int color = (a << 24) | 0xC51D3C;
-        ctx.fill(cx - 9 * scale, cy, cx + 9 * scale, cy + scale, color);
-        int highlight = ((a / 2) << 24) | 0xF1C5CE;
-        ctx.fill(cx - 3 * scale, cy, cx + 3 * scale, cy + scale, highlight);
     }
 
     public static void drawClock(DrawContext ctx, int cx, int cy, int tick, int face, int accent, int scale) {
