@@ -3,7 +3,6 @@ package com.dksmp.edeueneuv;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -16,7 +15,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.EntityPose;
-import net.minecraft.network.packet.Packet;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
@@ -403,30 +401,7 @@ public final class Sandevistan {
         player.input = phantomLockedInput;
     }
 
-    private static void startVoluntaryPhantom(MinecraftClient client, ClientPlayerEntity player) {
-        if (phantomActive || cyberpsychosis < 34) return;
-        int bars = Math.min(2, cyberpsychosis / 34);
-        cyberpsychosis = Math.max(0, cyberpsychosis - Math.min(100, bars * 34));
-        phantomActive = true;
-        phantomVoluntary = true;
-        phantomFleeing = false;
-        phantomTicksRemaining = bars * 600; // 30 секунд за каждую накопленную шкалу
-        phantomCautiousTicks = 0;
-        phantomFeintCooldown = 20;
-        phantomOrbitTicks = 0;
-        phantomOrbitDirection = 1;
-        phantomLastHealth = player.getHealth();
-        phantomThreat = null;
-        phantomThreatPos = null;
-        phantomLastDirection = new Vec3d(0, 0, 1);
-        phantomSavedInput = player.input;
-        phantomLockedInput = new Input();
-        player.input = phantomLockedInput;
-        player.sendMessage(net.minecraft.text.Text.literal("Раздражение активировано: " + (bars * 30) + " сек."), true);
-    }
-
     private static void stopPhantom(ClientPlayerEntity player) {
-        phantomVoluntary = false;
         if (player != null && phantomSavedInput != null && !ClientState.rewinding) {
             player.input = phantomSavedInput;
         }
@@ -698,12 +673,6 @@ public final class Sandevistan {
             ctx.fill(barX, y + 47, barX + barWidth * cyberPercent / 100, y + 57, 0xFFB9273E);
             ctx.fill(barX, y + 47, barX + barWidth, y + 48, frame);
 
-            if (false) {
-                ctx.drawText(client.textRenderer,
-                        net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced"),
-                        x + panelWidth - client.textRenderer.getWidth(net.minecraft.text.Text.translatable("hud.edeueneuv.cyber_reduced")) - 8,
-                        y + 34, 0xFFB8FFD0, true);
-            }
         }
         if (tint > 0.02f) {
             int a = (int) (tint * 0.24f * 255f);
