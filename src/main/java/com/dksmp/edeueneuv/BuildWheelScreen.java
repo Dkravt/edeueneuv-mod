@@ -16,6 +16,8 @@ public final class BuildWheelScreen extends Screen {
     private static final int OUTER_RADIUS = 92;
     private static final int INNER_RADIUS = 29;
     private int hovered = -1;
+    private int renderedRadius = OUTER_RADIUS;
+    private int renderedInnerRadius = INNER_RADIUS;
 
     public BuildWheelScreen() {
         super(Text.literal("EDEUENEUV — Build Selection"));
@@ -34,6 +36,8 @@ public final class BuildWheelScreen extends Screen {
         int cy = h / 2;
         int radius = Math.min(OUTER_RADIUS, Math.max(54, Math.min(w, h) / 2 - 18));
         int inner = Math.max(20, radius * INNER_RADIUS / OUTER_RADIUS);
+        renderedRadius = radius;
+        renderedInnerRadius = inner;
         hovered = sectorAt(mouseX - cx, mouseY - cy, radius, inner);
 
         ctx.fill(0, 0, w, h, 0x78000000);
@@ -131,7 +135,7 @@ public final class BuildWheelScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_1) return super.mouseClicked(mouseX, mouseY, button);
-        int index = sectorAt(mouseX - width / 2.0, mouseY - height / 2.0, OUTER_RADIUS, INNER_RADIUS);
+        int index = sectorAt(mouseX - width / 2.0, mouseY - height / 2.0, renderedRadius, renderedInnerRadius);
         if (index >= 0) {
             EdeConfig.selectedBuild = index;
             EdeConfig.save();
@@ -149,7 +153,7 @@ public final class BuildWheelScreen extends Screen {
                     }
                 }
             }
-            close();
+            closeWheel();
         }
         return true;
     }
@@ -163,7 +167,7 @@ public final class BuildWheelScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    private void close() {
+    private void closeWheel() {
         if (client != null) client.setScreen(null);
     }
 }
