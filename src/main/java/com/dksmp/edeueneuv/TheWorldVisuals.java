@@ -22,11 +22,6 @@ public final class TheWorldVisuals {
         int phase = Math.floorMod(ticks, 120);
         if (phase >= 22 && phase <= 58) {
             float fade = Math.min(1f, Math.min((phase - 22) / 7f, (58 - phase) / 7f));
-            if (phase >= 43 && phase <= 45) {
-                drawClosedEye(ctx, width / 2, height - 66, 1, (int)(fade * strength * 145));
-            } else {
-                drawEye(ctx, width / 2, height - 66, 1, (int)(fade * strength * 165));
-            }
         }
     }
 
@@ -37,10 +32,6 @@ public final class TheWorldVisuals {
 
         int cx = width / 2;
         int cy = height / 2;
-        int eyeY = height - 66;
-        int eyeAlpha = (int)(strength * 155);
-        if (elapsed >= 8 && elapsed <= 10) drawClosedEye(ctx, cx, eyeY, 1, eyeAlpha);
-        else drawEye(ctx, cx, eyeY, 1, eyeAlpha);
 
         int clockAlpha = (int)(strength * 235);
         int clock = (clockAlpha << 24) | 0x790D2B;
