@@ -16,13 +16,13 @@ import org.joml.Matrix4f;
 
 /**
  * Горизонтальное летающее полотнище D4C.
- * На полотне — только песочные часы в чёрно-бордовой гамме R3, без глаза и древка.
+ * На полотне — только песочные часы в чёрно-бордовой гамме, без глаза и древка.
  */
 public final class FlagFlightRenderer {
     private static final Identifier WHITE = Identifier.of("minecraft", "textures/block/white_concrete.png");
-    // 20 x 15 ячеек: примерно 2 x 1.5 блока.
-    private static final int X_CELLS = 20;
-    private static final int Z_CELLS = 15;
+    // Чуть уже (1.8 блока) и совсем немного длиннее (1.6 блока).
+    private static final int X_CELLS = 18;
+    private static final int Z_CELLS = 16;
     private static final float CELL = 0.1f;
 
     public static void register() {
@@ -51,15 +51,14 @@ public final class FlagFlightRenderer {
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         Matrix4f m = matrices.peek().getPositionMatrix();
 
-        // Полотно шириной 2 блока и длиной 1.5 блока тянется горизонтально за игроком.
-        // Волна идёт от крепления к свободному краю, без вращения всей конструкции.
+        // Полотно тянется горизонтально за игроком; волна идёт от крепления к свободному краю.
         for (int z = 0; z < Z_CELLS; z++) {
             float distance = z / (float) (Z_CELLS - 1);
             float wave = (float) Math.sin(time * 3.0 - z * 0.34) * (0.012f + distance * 0.035f);
             float flutter = (float) Math.sin(time * 1.8 - z * 0.19) * 0.012f;
             for (int x = 0; x < X_CELLS; x++) {
                 int[] color = pixelColor(x, z);
-                float x1 = -1.0f + x * CELL;
+                float x1 = -0.9f + x * CELL;
                 float x2 = x1 + CELL + 0.002f;
                 float z1 = -0.05f - z * CELL;
                 float z2 = z1 - CELL - 0.002f;
@@ -77,25 +76,21 @@ public final class FlagFlightRenderer {
     }
 
     private static int[] pixelColor(int x, int z) {
-        // Основа полотна: почти чёрный сливовый цвет с тёмно-бордовыми переливами.
         if (x == 0 || x == X_CELLS - 1 || z == 0 || z == Z_CELLS - 1) {
             return new int[]{91, 5, 43};
         }
         if ((x + z * 2) % 11 == 0) return new int[]{48, 5, 30};
 
-        // Пиксельный силуэт песочных часов: без глаза, круга или других символов.
-        int row = z - 2;
-        int[] halfWidths = {7, 6, 5, 4, 3, 3, 4, 5, 6, 7};
+        int row = z - 3;
+        int[] halfWidths = {6, 6, 5, 4, 3, 3, 4, 5, 6, 6};
         if (row >= 0 && row < halfWidths.length) {
-            int center = 10;
+            int center = 9;
             int dx = Math.abs(x - center);
             int half = halfWidths[row];
             if (dx <= half) {
-                // Бордовая рамка стекла.
                 if (dx == half || row == 0 || row == halfWidths.length - 1) {
                     return new int[]{137, 8, 48};
                 }
-                // Красный песок и тонкая струйка в перетяжке.
                 if ((row <= 2 && dx <= 1) || (row >= 7 && dx <= 2)
                         || (row >= 4 && row <= 5 && dx == 0)) {
                     return new int[]{190, 18, 42};
