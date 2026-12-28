@@ -23,6 +23,7 @@ public final class FlagFlight {
     private static double maxY;
     private static boolean risingToCeiling;
     private static boolean clientBlinkMode;
+    private static boolean wasInvisibleBeforeBlink;
 
     public static void registerKey() {
         key = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
@@ -47,6 +48,7 @@ public final class FlagFlight {
         }
         if (!active) return;
 
+        if (clientBlinkMode) player.setInvisible(true);
         player.setNoGravity(true);
         Vec3d forward = Vec3d.fromPolar(0f, player.getYaw());
         Vec3d right = forward.rotateY((float) (Math.PI / 2.0));
@@ -81,8 +83,12 @@ public final class FlagFlight {
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0f;
         clientBlinkMode = EdeConfig.d4cBlink;
-        if (!clientBlinkMode) sendCommand(client, INVISIBILITY_GIVE);
-        player.sendMessage(Text.literal("§fD4C: §7Flag Flight включён"), true);
+        wasInvisibleBeforeBlink = player.isInvisible();
+        if (clientBlinkMode) player.setInvisible(true);
+        // Серверная невидимость нужна в обоих вариантах; на сервере требуются права OP.
+        sendCommand(client, INVISIBILITY_GIVE);
+        player.sendMessage(Text.literal(clientBlinkMode
+                ? "§fD4C: §7Blink включён" : "§fD4C: §7Flag Flight включён"), true);
     }
 
     private static void stop(MinecraftClient client, ClientPlayerEntity player, boolean clearEffect) {
@@ -90,11 +96,13 @@ public final class FlagFlight {
         risingToCeiling = false;
         if (player != null) {
             player.setNoGravity(false);
+            if (clientBlinkMode) player.setInvisible(wasInvisibleBeforeBlink);
             player.setVelocity(Vec3d.ZERO);
             player.fallDistance = 0f;
-            if (clearEffect) player.sendMessage(Text.literal("§7D4C: Flag Flight выключен"), true);
+            if (clearEffect) player.sendMessage(Text.literal(clientBlinkMode
+                    ? "§7D4C: Blink выключен" : "§7D4C: Flag Flight выключен"), true);
         }
-        if (clearEffect && !clientBlinkMode) sendCommand(client, INVISIBILITY_CLEAR);
+        if (clearEffect) sendCommand(client, INVISIBILITY_CLEAR);
         clientBlinkMode = false;
     }
 
