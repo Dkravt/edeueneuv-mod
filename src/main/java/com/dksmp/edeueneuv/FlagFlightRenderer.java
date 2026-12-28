@@ -20,10 +20,11 @@ import org.joml.Matrix4f;
  */
 public final class FlagFlightRenderer {
     private static final Identifier WHITE = Identifier.of("minecraft", "textures/block/white_concrete.png");
-    // Чуть уже (1.8 блока) и совсем немного длиннее (1.6 блока).
+    // Полотно: около 1 блока в ширину и 2.7 блока в длину.
     private static final int X_CELLS = 18;
-    private static final int Z_CELLS = 16;
-    private static final float CELL = 0.1f;
+    private static final int Z_CELLS = 27;
+    private static final float CELL_X = 1.0f / X_CELLS;
+    private static final float CELL_Z = 0.1f;
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(FlagFlightRenderer::render);
@@ -58,10 +59,10 @@ public final class FlagFlightRenderer {
             float flutter = (float) Math.sin(time * 1.8 - z * 0.19) * 0.012f;
             for (int x = 0; x < X_CELLS; x++) {
                 int[] color = pixelColor(x, z);
-                float x1 = -0.9f + x * CELL;
-                float x2 = x1 + CELL + 0.002f;
-                float z1 = -0.05f - z * CELL;
-                float z2 = z1 - CELL - 0.002f;
+                float x1 = -0.5f + x * CELL_X;
+                float x2 = x1 + CELL_X + 0.002f;
+                float z1 = -0.05f - z * CELL_Z;
+                float z2 = z1 - CELL_Z - 0.002f;
                 float y = wave + flutter;
                 Models.box(buffer, m, x1, y - 0.009f, z2,
                         x2, y + 0.009f, z1,
