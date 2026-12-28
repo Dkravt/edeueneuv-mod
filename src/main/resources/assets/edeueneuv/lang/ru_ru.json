@@ -1,10 +1,9 @@
 {
   "key.edeueneuv.skill1": "Возврат к нулю (X: назад, Shift+X: поставить точку)",
-  "key.edeueneuv.skill2": "Сандевистан (нажать: скорость, зажать: версия с блинком)",
+  "key.edeueneuv.skill2": "Сандевистан (нажать: ускорение)",
   "key.edeueneuv.time_stop": "Остановка времени (G: включить / выключить)",
   "category.edeueneuv": "EDEUENEUV",
-  "key.edeueneuv.world_teleport": "The World TP (T: телепорт по взгляду)",
-  "key.edeueneuv.cyber_control": "Контроль киберпсихоза (J)",
+  "key.edeueneuv.world_teleport": "The World TP (T: телепорт, кроме билда D4C)",
   "key.edeueneuv.target_lock": "Фиксация цели (ПКМ Shift: выбрать/снять, ЛКМ Shift+ПКМ Shift: камера)",
   "hud.edeueneuv.overheat": "ПЕРЕГРЕВ",
   "hud.edeueneuv.heat": "НАГРЕВ: %s%%",
@@ -15,5 +14,7 @@
   "hud.edeueneuv.sandevistan_timer": "САНДЕВИСТАН // %sс",
   "key.edeueneuv.dodge": "Автоуклонение (H: включить / выключить)",
   "key.edeueneuv.clairvoyance": "Ясновидение (N: открыть / закрыть)",
-  "key.edeueneuv.mode_wheel": "Колесо режимов"
+  "key.edeueneuv.mode_wheel": "Колесо выбора билдов (B)",
+  "key.edeueneuv.d4c_flag_flight": "D4C: полёт с флагом (T)",
+  "key.edeueneuv.build_wheel": "Колесо выбора билдов (B)"
 }

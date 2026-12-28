@@ -34,6 +34,9 @@ public final class EdeConfig {
     public static int moodyHudY = 8;
     /** Build id persists across world/server/game restarts. */
     public static String activeBuild = "standard";
+    /** Wheel selection: 0 D4C, 1 Requiem, 2 Black Hole, 3 Non Limits. */
+    public static int selectedBuild = 0;
+    public static boolean d4cBlink = true;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static class Data {
@@ -45,6 +48,8 @@ public final class EdeConfig {
         int worldTeleportRange = 15;
         int moodyHudX = 8, moodyHudY = 8;
         String activeBuild = "standard";
+        int selectedBuild = 0;
+        boolean d4cBlink = true;
         boolean timeStopAutoCommands = true, timeStopVisuals = true, timeStopClockSound = true;
     }
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("edeueneuv.json"); }
@@ -72,6 +77,8 @@ public final class EdeConfig {
                 worldTeleportRange=clamp(d.worldTeleportRange,1,30);
                 moodyHudX=clamp(d.moodyHudX,0,1000); moodyHudY=clamp(d.moodyHudY,0,1000);
                 activeBuild = d.activeBuild == null || d.activeBuild.isBlank() ? "standard" : d.activeBuild;
+                selectedBuild = clamp(d.selectedBuild, 0, 3);
+                d4cBlink = d.d4cBlink;
             }
         } catch (Exception ignored) { }
     }
@@ -87,6 +94,7 @@ public final class EdeConfig {
         d.timeStopHudX=timeStopHudX; d.timeStopHudY=timeStopHudY; d.timeStopClockSize=timeStopClockSize;
         d.worldTeleportRange=worldTeleportRange;
         d.moodyHudX=moodyHudX; d.moodyHudY=moodyHudY; d.activeBuild=activeBuild;
+        d.selectedBuild=selectedBuild; d.d4cBlink=d4cBlink;
         try { Files.writeString(path(),GSON.toJson(d)); } catch(IOException ignored) { }
     }
 
