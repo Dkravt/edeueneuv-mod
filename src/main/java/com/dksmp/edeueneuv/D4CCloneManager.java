@@ -13,14 +13,12 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-/** Client-side D4C copies: player-model entities that act as ordered travel anchors. */
 public final class D4CCloneManager {
     public static final int MAX_CLONES = 5;
-    private static final int CREATE_TICKS = 14;
-    private static final int DROP_TICKS = 12;
-    private static final double TRAVEL_SPEED_PER_TICK = 2.15;
+    private static final int CREATE_TICKS = 32;
+    private static final int DROP_TICKS = 38;
+    private static final double TRAVEL_SPEED_PER_TICK = 1.15;
 
     public record FlagVisual(Vec3d position, float yaw, float progress, boolean falling) {}
 
@@ -67,8 +65,7 @@ public final class D4CCloneManager {
     private static Travel travel;
 
     public static void create(MinecraftClient client, ClientPlayerEntity player) {
-        if (EdeConfig.selectedBuild != 0 || client.world == null) return;
-        if (createTicks >= 0 || travel != null) return;
+        if (EdeConfig.selectedBuild != 0 || client.world == null || createTicks >= 0 || travel != null) return;
         if (activeCloneCount() >= MAX_CLONES) {
             player.sendMessage(Text.literal("§7D4C: уже создано 5 копий"), true);
             return;
@@ -78,7 +75,7 @@ public final class D4CCloneManager {
         createTicks = 0;
     }
 
-    /** Each Shift+X press starts one fast flight to the next copy; there is no auto-chain. */
+    /** One Shift+X press travels to exactly one next copy. */
     public static void travelNext(MinecraftClient client, ClientPlayerEntity player) {
         if (EdeConfig.selectedBuild != 0 || client.world == null || travel != null || createTicks >= 0) return;
         while (nextTravelIndex < CLONES.size() && CLONES.get(nextTravelIndex).removing) nextTravelIndex++;
@@ -90,7 +87,7 @@ public final class D4CCloneManager {
         CloneRecord target = CLONES.get(nextTravelIndex++);
         Vec3d destination = target.entity.getPos();
         double distance = player.getPos().distanceTo(destination);
-        int duration = MathHelper.clamp((int) Math.ceil(distance / TRAVEL_SPEED_PER_TICK), 5, 16);
+        int duration = MathHelper.clamp((int) Math.ceil(distance / TRAVEL_SPEED_PER_TICK), 14, 42);
         travellingPlayer = player;
         savedInput = player.input;
         player.input = new Input();
@@ -150,7 +147,7 @@ public final class D4CCloneManager {
         Travel current = travel;
         current.ticks++;
         double t = Math.min(1.0, current.ticks / (double) current.duration);
-        double eased = 1.0 - Math.pow(1.0 - t, 3.0);
+        double eased = 1.0 - Math.pow(1.0 - t, 2.0);
         Vec3d position = current.start.lerp(current.end, eased);
         travellingPlayer.setPosition(position);
         travellingPlayer.setVelocity(Vec3d.ZERO);
@@ -175,10 +172,8 @@ public final class D4CCloneManager {
     }
 
     private static void spawnClone(ClientWorld world, ClientPlayerEntity player, Vec3d sourcePos, float yaw) {
-        GameProfile original = player.getGameProfile();
-        GameProfile profile = new GameProfile(UUID.randomUUID(), original.getName());
-        profile.getProperties().putAll(original.getProperties());
-
+        // Reuse the exact profile UUID and signed skin properties so the skin manager resolves the same skin.
+        GameProfile profile = player.getGameProfile();
         OtherClientPlayerEntity clone = new OtherClientPlayerEntity(world, profile);
         clone.setId(nextEntityId--);
         Vec3d forward = Vec3d.fromPolar(0f, yaw).multiply(1.15);
@@ -195,6 +190,9 @@ public final class D4CCloneManager {
         var cloneInventory = clone.getInventory();
         for (int i = 0; i < Math.min(sourceInventory.size(), cloneInventory.size()); i++) {
             cloneInventory.setStack(i, sourceInventory.getStack(i).copy());
+        }
+        for (net.minecraft.entity.EquipmentSlot slot : net.minecraft.entity.EquipmentSlot.values()) {
+            clone.equipStack(slot, player.getEquippedStack(slot).copy());
         }
 
         world.addEntity(clone);
@@ -220,7 +218,14 @@ public final class D4CCloneManager {
         if (clone.removing) return;
         clone.removing = true;
         clone.removeTicks = 0;
+        // The banner begins centered above the clone, then descends two blocks.
         FLAGS.add(new FlagAnimation(clone.entity.getPos(), clone.entity.bodyYaw));
+    }
+
+    public static float getRemovalProgress(Entity entity) {
+        CloneRecord clone = find(entity);
+        if (clone == null || !clone.removing) return 0f;
+        return MathHelper.clamp(clone.removeTicks / (float) DROP_TICKS, 0f, 1f);
     }
 
     public static List<FlagVisual> getFlagVisuals() {
