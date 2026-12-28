@@ -4,6 +4,8 @@ import com.dksmp.edeueneuv.Sandevistan;
 import com.dksmp.edeueneuv.Clairvoyance;
 import com.dksmp.edeueneuv.TargetLock;
 import com.dksmp.edeueneuv.TimeStop;
+import com.dksmp.edeueneuv.FlagFlight;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Локальные контуры целей, Сандевистана и визуальная остановка сущностей. */
 @Mixin(Entity.class)
 public class EntityMixin {
+
+    @Inject(method = "isInvisible", at = @At("HEAD"), cancellable = true)
+    private void edeueneuv$localBlinkInvisible(CallbackInfoReturnable<Boolean> cir) {
+        Entity entity = (Entity) (Object) this;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == entity && FlagFlight.isClientBlinkActive()) cir.setReturnValue(true);
+    }
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void edeueneuv$freezeEntityTick(CallbackInfo ci) {

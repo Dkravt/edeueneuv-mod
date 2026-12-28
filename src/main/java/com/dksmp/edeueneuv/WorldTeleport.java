@@ -26,7 +26,7 @@ public final class WorldTeleport {
 
     public static void tick(MinecraftClient client) {
         if (flashTicks > 0) flashTicks--;
-        if (client.player == null || client.world == null || key == null) return;
+        if (client.player == null || client.world == null || key == null || EdeConfig.selectedBuild == 0) return;
         while (key.wasPressed()) {
             if (client.currentScreen == null) teleport(client, client.player);
         }

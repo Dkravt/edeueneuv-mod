@@ -26,7 +26,8 @@ public class EdeConfigScreen extends Screen {
         addDrawableChild(tab("TIME", center - 142, tabY, 66, 0));
         addDrawableChild(tab("ZERO", center - 70, tabY, 66, 1));
         addDrawableChild(tab("SAND", center + 2, tabY, 66, 2));
-        addDrawableChild(tab("VISION", center + 74, tabY, 68, 3));
+        addDrawableChild(tab("D4C", center + 74, tabY, 58, 3));
+        addDrawableChild(tab("VISION", center + 138, tabY, 68, 4));
 
         int x = center - 145;
         int y = 91;
@@ -67,6 +68,13 @@ public class EdeConfigScreen extends Screen {
             addDrawableChild(ButtonWidget.builder(Text.literal("Мини-меню: " + sandHudModeName()), b -> { EdeConfig.sandHudMode = (EdeConfig.sandHudMode + 1) % 4; init(); }).dimensions(x, y + 208, w, 22).build());
             addDrawableChild(new ConfigSlider(x, y + 236, w, "Положение HUD по X", 0, 500,
                     EdeConfig.sandevistanHudX, v -> EdeConfig.sandevistanHudX = v));
+        } else if (page == 3) {
+            addDrawableChild(toggle(x, y, w, "Blink (T): клиентская невидимость", EdeConfig.d4cBlink,
+                    v -> EdeConfig.d4cBlink = v));
+            addDrawableChild(labelButton(x, y + 34, w, "Blink ВКЛ — T скрывает твою модель на клиенте"));
+            addDrawableChild(labelButton(x, y + 64, w, "Blink ВЫКЛ — T работает без локального Blink"));
+            addDrawableChild(labelButton(x, y + 94, w, "OP-невидимость применяется в обоих случаях"));
+            addDrawableChild(labelButton(x, y + 124, w, "Для серверной невидимости нужны права OP"));
         } else {
             addDrawableChild(labelButton(x, y, w, "N — открыть / закрыть ясновидение"));
             addDrawableChild(labelButton(x, y + 30, w, "Блоки · мобы · предметы · игроки"));
@@ -154,6 +162,7 @@ public class EdeConfigScreen extends Screen {
             case 0 -> "TIME STOP • TELEPORT";
             case 1 -> "ВОЗВРАТ К НУЛЮ";
             case 2 -> "САНДЕВИСТАН";
+            case 3 -> "D4C • BLINK";
             default -> "ЯСНОВИДЕНИЕ • CLAIRVOYANCE";
         };
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(subtitle), width / 2, 30, colors[1]);
