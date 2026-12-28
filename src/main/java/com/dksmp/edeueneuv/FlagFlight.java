@@ -80,10 +80,10 @@ public final class FlagFlight {
         player.setNoGravity(true);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0f;
-        clientBlinkMode = true; // Always combine local Blink with server-side OP invisibility.
+        clientBlinkMode = EdeConfig.d4cBlink; // Local Blink is optional; OP invisibility is always applied.
         // Серверная невидимость нужна в обоих вариантах; на сервере требуются права OP.
         sendCommand(client, INVISIBILITY_GIVE);
-        player.sendMessage(Text.literal("§fD4C: §7Blink + Flag Flight включены"), true);
+        player.sendMessage(Text.literal(clientBlinkMode ? "§fD4C: §7Blink + Flag Flight включены" : "§fD4C: §7Flag Flight включён"), true);
     }
 
     private static void stop(MinecraftClient client, ClientPlayerEntity player, boolean clearEffect) {
@@ -93,7 +93,7 @@ public final class FlagFlight {
             player.setNoGravity(false);
             player.setVelocity(Vec3d.ZERO);
             player.fallDistance = 0f;
-            if (clearEffect) player.sendMessage(Text.literal("§7D4C: Blink + Flag Flight выключены"), true);
+            if (clearEffect) player.sendMessage(Text.literal(clientBlinkMode ? "§7D4C: Blink + Flag Flight выключены" : "§7D4C: Flag Flight выключен"), true);
         }
         if (clearEffect) sendCommand(client, INVISIBILITY_CLEAR);
         clientBlinkMode = false;
