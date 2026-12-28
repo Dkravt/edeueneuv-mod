@@ -71,9 +71,9 @@ public class EdeConfigScreen extends Screen {
         } else if (page == 3) {
             addDrawableChild(toggle(x, y, w, "Blink (T): клиентская невидимость", EdeConfig.d4cBlink,
                     v -> EdeConfig.d4cBlink = v));
-            addDrawableChild(labelButton(x, y + 34, w, "ВКЛ — невидим только на своём клиенте"));
-            addDrawableChild(labelButton(x, y + 64, w, "ВЫКЛ — команда невидимости от опки"));
-            addDrawableChild(labelButton(x, y + 94, w, "Работает при активации способности на T"));
+            addDrawableChild(labelButton(x, y + 34, w, "ВКЛ — Blink: скрывает твою модель на клиенте"));
+            addDrawableChild(labelButton(x, y + 64, w, "ВЫКЛ — обычный Flag Flight; невидимость от OP"));
+            addDrawableChild(labelButton(x, y + 94, w, "В обоих режимах серверная команда невидимости (нужна OP)"));
         } else {
             addDrawableChild(labelButton(x, y, w, "N — открыть / закрыть ясновидение"));
             addDrawableChild(labelButton(x, y + 30, w, "Блоки · мобы · предметы · игроки"));
