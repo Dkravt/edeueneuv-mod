@@ -56,6 +56,7 @@ public class EdeClient implements ClientModInitializer {
         Clairvoyance.registerKey();
         ModeWheel.registerKey();
         FlagFlight.registerKey();
+        D4CCloneRenderer.register();
 
         ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(EdeClient::onTick);
@@ -68,6 +69,8 @@ public class EdeClient implements ClientModInitializer {
             PassiveDodge.reset();
             Clairvoyance.reset();
             FlagFlight.reset(client);
+            D4CCloneManager.reset(null);
+            D4CBlink.reset();
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> onHud(drawContext));
         PointRenderer.register();
@@ -90,6 +93,7 @@ public class EdeClient implements ClientModInitializer {
     private static void onTick(MinecraftClient client) {
         ModeWheel.tick(client);
         FlagFlight.tick(client);
+        D4CCloneManager.tick(client);
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
             ClientState.reset();
@@ -100,6 +104,8 @@ public class EdeClient implements ClientModInitializer {
             PassiveDodge.reset();
             Clairvoyance.reset();
             FlagFlight.reset(client);
+            D4CCloneManager.reset(null);
+            D4CBlink.reset();
             return;
         }
 
@@ -155,6 +161,12 @@ public class EdeClient implements ClientModInitializer {
 
     private static void handleKey(MinecraftClient client, ClientPlayerEntity player) {
         if (ClientState.rewinding || EyeArrow.flying) return;
+
+        if (EdeConfig.selectedBuild == 0) {
+            if (isShiftDown(client)) D4CCloneManager.travelNext(client, player);
+            else D4CCloneManager.create(client, player);
+            return;
+        }
 
         if (isShiftDown(client)) {
             setPoint(client, player);
