@@ -20,11 +20,11 @@ import org.joml.Matrix4f;
  */
 public final class FlagFlightRenderer {
     private static final Identifier WHITE = Identifier.of("minecraft", "textures/block/white_concrete.png");
-    // Полотно: около 1 блока в ширину и 2.7 блока в длину.
+    // Полотно: около 1 блока в ширину и 1.5 блока в длину.
     private static final int X_CELLS = 18;
     private static final int Z_CELLS = 27;
     private static final float CELL_X = 1.0f / X_CELLS;
-    private static final float CELL_Z = 0.1f;
+    private static final float CELL_Z = 1.5f / Z_CELLS;
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(FlagFlightRenderer::render);
