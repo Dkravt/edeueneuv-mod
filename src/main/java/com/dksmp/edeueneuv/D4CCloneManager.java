@@ -18,7 +18,7 @@ public final class D4CCloneManager {
     public static final int MAX_CLONES = 5;
     private static final int CREATE_TICKS = 32;
     private static final int DROP_TICKS = 38;
-    private static final double TRAVEL_SPEED_PER_TICK = 1.15;
+    private static final double TRAVEL_SPEED_PER_TICK = 2.15;
 
     public record FlagVisual(Vec3d position, float yaw, float progress, boolean falling) {}
 
@@ -87,7 +87,7 @@ public final class D4CCloneManager {
         CloneRecord target = CLONES.get(nextTravelIndex++);
         Vec3d destination = target.entity.getPos();
         double distance = player.getPos().distanceTo(destination);
-        int duration = MathHelper.clamp((int) Math.ceil(distance / TRAVEL_SPEED_PER_TICK), 14, 42);
+        int duration = MathHelper.clamp((int) Math.ceil(distance / TRAVEL_SPEED_PER_TICK), 5, 16);
         travellingPlayer = player;
         savedInput = player.input;
         player.input = new Input();
