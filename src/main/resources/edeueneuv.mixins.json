@@ -6,6 +6,8 @@
     "CameraMixin",
     "MinecraftClientMixin",
     "ModeWheelMouseMixin",
-    "EntityMixin"
+    "EntityMixin",
+    "ClientConnectionMixin",
+    "D4CCloneClickMixin"
   ]
 }
