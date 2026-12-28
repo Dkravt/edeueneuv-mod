@@ -69,10 +69,11 @@ public class EdeConfigScreen extends Screen {
             addDrawableChild(new ConfigSlider(x, y + 236, w, "Положение HUD по X", 0, 500,
                     EdeConfig.sandevistanHudX, v -> EdeConfig.sandevistanHudX = v));
         } else if (page == 3) {
-            addDrawableChild(labelButton(x, y, w, "T — Blink + Flag Flight: включить / выключить"));
-            addDrawableChild(labelButton(x, y + 34, w, "Blink скрывает твою модель на клиенте"));
-            addDrawableChild(labelButton(x, y + 64, w, "OP добавляет серверную невидимость на тебя"));
-            addDrawableChild(labelButton(x, y + 94, w, "Оба эффекта включаются и снимаются вместе"));
+            addDrawableChild(toggle(x, y, w, "Blink (T): клиентская невидимость", EdeConfig.d4cBlink,
+                    v -> EdeConfig.d4cBlink = v));
+            addDrawableChild(labelButton(x, y + 34, w, "Blink ВКЛ — T скрывает твою модель на клиенте"));
+            addDrawableChild(labelButton(x, y + 64, w, "Blink ВЫКЛ — T работает без локального Blink"));
+            addDrawableChild(labelButton(x, y + 94, w, "OP-невидимость применяется в обоих случаях"));
             addDrawableChild(labelButton(x, y + 124, w, "Для серверной невидимости нужны права OP"));
         } else {
             addDrawableChild(labelButton(x, y, w, "N — открыть / закрыть ясновидение"));
