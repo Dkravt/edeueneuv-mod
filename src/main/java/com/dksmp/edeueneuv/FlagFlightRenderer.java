@@ -76,7 +76,7 @@ public final class FlagFlightRenderer {
         }
     }
 
-    private static int[] pixelColor(int x, int z) {
+    static int[] pixelColor(int x, int z) {
         if (x == 0 || x == X_CELLS - 1 || z == 0 || z == Z_CELLS - 1) {
             return new int[]{91, 5, 43};
         }
