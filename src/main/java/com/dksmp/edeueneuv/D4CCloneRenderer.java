@@ -54,7 +54,9 @@ public final class D4CCloneRenderer {
 
         matrices.push();
         matrices.translate(position.x - camera.x, position.y - camera.y, position.z - camera.z);
-        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+        // The creation banner makes two complete revolutions while wrapping inward around the player.
+        float spinDegrees = progress * 720.0f;
+        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-yaw + spinDegrees));
         Matrix4f matrix = matrices.peek().getPositionMatrix();
 
         for (int x = 0; x < X_CELLS; x++) {
