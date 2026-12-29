@@ -172,9 +172,11 @@ public final class D4CCloneManager {
     }
 
     private static void spawnClone(ClientWorld world, ClientPlayerEntity player, Vec3d sourcePos, float yaw) {
-        // Reuse the exact profile UUID and signed skin properties so the skin manager resolves the same skin.
-        GameProfile profile = player.getGameProfile();
-        OtherClientPlayerEntity clone = new OtherClientPlayerEntity(world, profile);
+        // Each local clone needs its own UUID; copy the signed texture properties to keep the player's skin.
+        GameProfile sourceProfile = player.getGameProfile();
+        GameProfile cloneProfile = new GameProfile(java.util.UUID.randomUUID(), sourceProfile.getName());
+        sourceProfile.getProperties().forEach((key, value) -> cloneProfile.getProperties().put(key, value));
+        OtherClientPlayerEntity clone = new OtherClientPlayerEntity(world, cloneProfile);
         clone.setId(nextEntityId--);
         Vec3d forward = Vec3d.fromPolar(0f, yaw).multiply(1.15);
         Vec3d position = sourcePos.add(forward);
