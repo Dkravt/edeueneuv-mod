@@ -175,7 +175,7 @@ public final class D4CCloneManager {
         // Each local clone needs its own UUID; copy the signed texture properties to keep the player's skin.
         GameProfile sourceProfile = player.getGameProfile();
         GameProfile cloneProfile = new GameProfile(java.util.UUID.randomUUID(), sourceProfile.getName());
-        sourceProfile.getProperties().forEach((key, value) -> cloneProfile.getProperties().put(key, value));
+        cloneProfile.getProperties().putAll(sourceProfile.getProperties());
         OtherClientPlayerEntity clone = new OtherClientPlayerEntity(world, cloneProfile);
         clone.setId(nextEntityId--);
         Vec3d forward = Vec3d.fromPolar(0f, yaw).multiply(1.15);
