@@ -160,6 +160,9 @@ public final class FlagFlight {
     public static boolean isClientBlinkActive() { return phase != 0; }
     public static double getBaseY() { return origin.y; }
     public static double getMaxY() { return origin.y; }
+    public static int getDroppedFlagTicks() { return droppedFlagTicks; }
+    public static Vec3d getDroppedFlagPos() { return droppedFlagPos; }
+    public static float getDroppedFlagYaw() { return droppedFlagYaw; }
 
     public static void reset(MinecraftClient client) {
         if (client != null && client.player != null) restorePlayer(client.player);
