@@ -53,7 +53,6 @@ public final class FlagFlightRenderer {
         matrices.push();
         boolean dropped = !FlagFlight.isActive();
         matrices.translate(pos.x - camera.x, pos.y - camera.y + (dropped ? 0.035 : 1.05), pos.z - camera.z);
-        if (dropped) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         Matrix4f m = matrices.peek().getPositionMatrix();
 
