@@ -31,24 +31,28 @@ public final class FlagFlightRenderer {
     }
 
     private static void render(WorldRenderContext context) {
-        if (!FlagFlight.isActive()) return;
+        if (!FlagFlight.isActive() && !D4CRealityBlink.isRenderingFlag()) return;
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity player = client.player;
         VertexConsumerProvider consumers = context.consumers();
         MatrixStack matrices = context.matrixStack();
-        if (player == null || consumers == null || matrices == null) return;
+        if (consumers == null || matrices == null) return;
+        boolean blinkFlag = !FlagFlight.isActive() && D4CRealityBlink.isRenderingFlag();
+        if (!blinkFlag && player == null) return;
 
         Vec3d camera = context.camera().getPos();
         float delta = client.getRenderTickCounter().getTickDelta(false);
-        Vec3d pos = player.getLerpedPos(delta);
-        float yaw = MathHelper.lerpAngleDegrees(delta, player.prevBodyYaw, player.bodyYaw);
+        Vec3d pos = blinkFlag ? D4CRealityBlink.getRenderPos() : player.getLerpedPos(delta);
+        float yaw = blinkFlag ? D4CRealityBlink.getRenderYaw(client)
+                : MathHelper.lerpAngleDegrees(delta, player.prevBodyYaw, player.bodyYaw);
         double time = System.nanoTime() / 1.0e9;
 
         RenderLayer layer = RenderLayer.getEntityTranslucent(WHITE);
         VertexConsumer buffer = consumers.getBuffer(layer);
 
         matrices.push();
-        matrices.translate(pos.x - camera.x, pos.y - camera.y + 1.05, pos.z - camera.z);
+        float flagHeight = blinkFlag ? D4CRealityBlink.getFlagHeight() : 1.05f;
+        matrices.translate(pos.x - camera.x, pos.y - camera.y + flagHeight, pos.z - camera.z);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         Matrix4f m = matrices.peek().getPositionMatrix();
 
