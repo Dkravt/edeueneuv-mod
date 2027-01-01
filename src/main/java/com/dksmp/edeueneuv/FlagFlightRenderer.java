@@ -31,36 +31,32 @@ public final class FlagFlightRenderer {
     }
 
     private static void render(WorldRenderContext context) {
-        if (!FlagFlight.isActive() && FlagFlight.getDroppedFlagTicks() <= 0) return;
+        if (!FlagFlight.isActive()) return;
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity player = client.player;
         VertexConsumerProvider consumers = context.consumers();
         MatrixStack matrices = context.matrixStack();
-        if (consumers == null || matrices == null) return;
+        if (player == null || consumers == null || matrices == null) return;
 
         Vec3d camera = context.camera().getPos();
         float delta = client.getRenderTickCounter().getTickDelta(false);
-        Vec3d pos = FlagFlight.isActive() && player != null
-                ? player.getLerpedPos(delta) : FlagFlight.getDroppedFlagPos();
-        float yaw = FlagFlight.isActive() && player != null
-                ? MathHelper.lerpAngleDegrees(delta, player.prevBodyYaw, player.bodyYaw)
-                : FlagFlight.getDroppedFlagYaw();
+        Vec3d pos = player.getLerpedPos(delta);
+        float yaw = MathHelper.lerpAngleDegrees(delta, player.prevBodyYaw, player.bodyYaw);
         double time = System.nanoTime() / 1.0e9;
 
         RenderLayer layer = RenderLayer.getEntityTranslucent(WHITE);
         VertexConsumer buffer = consumers.getBuffer(layer);
 
         matrices.push();
-        boolean dropped = !FlagFlight.isActive();
-        matrices.translate(pos.x - camera.x, pos.y - camera.y + (dropped ? 0.035 : 1.05), pos.z - camera.z);
+        matrices.translate(pos.x - camera.x, pos.y - camera.y + 1.05, pos.z - camera.z);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         Matrix4f m = matrices.peek().getPositionMatrix();
 
         // Полотно тянется горизонтально за игроком; волна идёт от крепления к свободному краю.
         for (int z = 0; z < Z_CELLS; z++) {
             float distance = z / (float) (Z_CELLS - 1);
-            float wave = dropped ? 0f : (float) Math.sin(time * 3.0 - z * 0.34) * (0.012f + distance * 0.035f);
-            float flutter = dropped ? 0f : (float) Math.sin(time * 1.8 - z * 0.19) * 0.012f;
+            float wave = (float) Math.sin(time * 3.0 - z * 0.34) * (0.012f + distance * 0.035f);
+            float flutter = (float) Math.sin(time * 1.8 - z * 0.19) * 0.012f;
             for (int x = 0; x < X_CELLS; x++) {
                 int[] color = pixelColor(x, z);
                 float x1 = -0.5f + x * CELL_X;
