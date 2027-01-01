@@ -321,5 +321,6 @@ public class EdeClient implements ClientModInitializer {
         WorldTeleport.drawHud(ctx, client, w, h);
         PassiveDodge.drawHud(ctx, w, h);
         ModeWheel.drawHud(ctx, w, h);
+        FlagFlight.drawHud(ctx, w, h);
     }
 }
