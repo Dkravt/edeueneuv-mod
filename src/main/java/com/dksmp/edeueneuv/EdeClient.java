@@ -56,6 +56,7 @@ public class EdeClient implements ClientModInitializer {
         Clairvoyance.registerKey();
         ModeWheel.registerKey();
         FlagFlight.registerKey();
+        D4CRealityBlink.registerKey();
         D4CCloneRenderer.register();
 
         ClientTickEvents.START_CLIENT_TICK.register(Sandevistan::startTick);
@@ -69,6 +70,7 @@ public class EdeClient implements ClientModInitializer {
             PassiveDodge.reset();
             Clairvoyance.reset();
             FlagFlight.reset(client);
+            D4CRealityBlink.reset(client);
             D4CCloneManager.reset(null);
             D4CBlink.reset();
         });
@@ -93,6 +95,7 @@ public class EdeClient implements ClientModInitializer {
     private static void onTick(MinecraftClient client) {
         ModeWheel.tick(client);
         FlagFlight.tick(client);
+        D4CRealityBlink.tick(client);
         D4CCloneManager.tick(client);
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
@@ -104,6 +107,7 @@ public class EdeClient implements ClientModInitializer {
             PassiveDodge.reset();
             Clairvoyance.reset();
             FlagFlight.reset(client);
+            D4CRealityBlink.reset(client);
             D4CCloneManager.reset(null);
             D4CBlink.reset();
             return;
@@ -321,6 +325,7 @@ public class EdeClient implements ClientModInitializer {
         WorldTeleport.drawHud(ctx, client, w, h);
         PassiveDodge.drawHud(ctx, w, h);
         ModeWheel.drawHud(ctx, w, h);
+        D4CRealityBlink.drawHud(ctx, w, h);
         FlagFlight.drawHud(ctx, w, h);
     }
 }
