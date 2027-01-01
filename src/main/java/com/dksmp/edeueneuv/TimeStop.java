@@ -42,6 +42,14 @@ public final class TimeStop {
             return;
         }
 
+        // Time Stop belongs exclusively to Requiem (build id 1).
+        // Drain presses in other builds so a key press cannot trigger after switching.
+        if (EdeConfig.selectedBuild != 1) {
+            while (key != null && key.wasPressed()) { /* consume */ }
+            if (isActive()) stop(client, true);
+            return;
+        }
+
         while (key != null && key.wasPressed()) {
             if (isActive()) stop(client, true);
             else start(client);
