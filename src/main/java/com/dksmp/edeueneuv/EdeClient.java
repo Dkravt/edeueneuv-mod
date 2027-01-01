@@ -326,6 +326,5 @@ public class EdeClient implements ClientModInitializer {
         PassiveDodge.drawHud(ctx, w, h);
         ModeWheel.drawHud(ctx, w, h);
         D4CRealityBlink.drawHud(ctx, w, h);
-        FlagFlight.drawHud(ctx, w, h);
     }
 }
